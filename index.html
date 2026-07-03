@@ -1,0 +1,1947 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ShoNavi</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700;900&family=Noto+Serif+JP:wght@400;500;700&family=Syne:wght@700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080F1C;--bg2:#0D1829;--bg3:#111F36;--card:#162034;--card2:#1C2A42;
+  --border:#1E3050;--border2:#243860;
+  --c:#00D4E8;--c2:#00A0B0;--cglow:rgba(0,212,232,.2);
+  --g:#D4A840;--g2:#F0C860;--gglow:rgba(212,168,64,.2);
+  --t:#00B89A;--t2:#00D4B8;
+  --r:#E05060;--p:#9B6BD4;
+  --w:#EEF2F8;--w2:#B0C4D8;--w3:#6A8098;
+  --rd:8px;--rd2:4px;
+  --fj:'Noto Sans JP',sans-serif;
+  --fs:'Noto Serif JP',serif;
+  --fe:'Syne',sans-serif;
+  --fm:'JetBrains Mono',monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg)}
+body{font-family:var(--fj);font-size:14px;color:var(--w);-webkit-tap-highlight-color:transparent}
+button{cursor:pointer;font-family:var(--fj);border:none;background:none;color:inherit}
+input,select,textarea{font-family:var(--fj)}
+::-webkit-scrollbar{width:2px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+#app{display:flex;flex-direction:column;height:100vh;max-width:430px;margin:0 auto;background:var(--bg);position:relative;overflow:hidden}
+
+/* HEADER */
+#hdr{flex:0 0 52px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:var(--bg2);border-bottom:1px solid rgba(0,212,232,.12);z-index:50}
+.logo{font-family:var(--fe);font-size:19px;font-weight:800;color:var(--c);letter-spacing:.5px}
+.logo em{font-style:normal;color:var(--w3);font-size:11px;font-family:var(--fj);font-weight:400;margin-left:7px}
+.hbtn{width:34px;height:34px;border-radius:50%;background:var(--card);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:14px;transition:all .15s}
+.hbtn:hover{border-color:var(--c);color:var(--c)}
+
+/* PHASE STRIP */
+#phases{flex:0 0 36px;display:flex;background:var(--bg2);border-bottom:1px solid var(--border)}
+.ph{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;font-size:10px;color:var(--w3);position:relative;transition:color .2s;cursor:pointer}
+.ph.active{color:var(--c)}.ph.done{color:var(--t)}
+.ph.active::after,.ph.done::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px}
+.ph.active::after{background:var(--c)}.ph.done::after{background:var(--t)}
+.phnum{width:16px;height:16px;border-radius:50%;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center;font-family:var(--fm);font-size:9px;font-weight:600}
+
+/* SCREENS */
+#scr{flex:1;overflow:hidden;position:relative}
+.sc{position:absolute;inset:0;overflow-y:auto;padding:14px;display:none}
+.sc.on{display:block;animation:scIn .22s ease}
+@keyframes scIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ACTION BAR */
+#act{flex:0 0 auto;padding:10px 14px;background:var(--bg2);border-top:1px solid rgba(0,212,232,.1);display:flex;gap:8px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+.btn{flex:1;height:44px;border-radius:var(--rd);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:5px;transition:all .15s}
+.btn-p{background:var(--c);color:var(--bg)}.btn-p:hover{background:var(--g)}
+.btn-s{background:var(--card);color:var(--w2);border:1px solid var(--border)}.btn-s:hover{border-color:var(--c);color:var(--c)}
+.btn-g{background:var(--g);color:var(--bg)}.btn-g:hover{background:var(--g2)}
+.btn-r{background:rgba(224,80,96,.15);color:var(--r);border:1px solid rgba(224,80,96,.3)}.btn-r:hover{background:rgba(224,80,96,.25)}
+.btn:disabled{opacity:.35;pointer-events:none}
+
+/* COMMON */
+.slabel{font-family:var(--fm);font-size:10px;font-weight:600;letter-spacing:2px;color:var(--c);text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.slabel::after{content:'';flex:1;height:1px;background:linear-gradient(to right,var(--c2),transparent)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--rd);padding:13px;margin-bottom:10px}
+.badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:99px;font-size:10px;font-weight:700;font-family:var(--fm);letter-spacing:.5px}
+.bc{background:rgba(0,212,232,.12);color:var(--c);border:1px solid var(--c2)}
+.bg{background:rgba(212,168,64,.12);color:var(--g);border:1px solid rgba(212,168,64,.3)}
+.bt{background:rgba(0,168,150,.12);color:var(--t);border:1px solid rgba(0,168,150,.3)}
+.br{background:rgba(224,80,96,.12);color:var(--r);border:1px solid rgba(224,80,96,.3)}
+.fi{flex:1}.row{display:flex;align-items:center;gap:8px}.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sep{height:1px;background:var(--border);margin:10px 0}
+
+/* FORM */
+.flabel{font-size:11px;color:var(--w2);margin-bottom:3px;font-weight:500}
+.finput{width:100%;background:var(--card2);border:1px solid var(--border);border-radius:var(--rd2);padding:9px 11px;color:var(--w);font-size:13px;outline:none;transition:border .15s}
+.finput:focus{border-color:var(--c)}.finput option{background:var(--bg3)}
+textarea.finput{resize:none}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.chip{padding:5px 11px;border-radius:99px;font-size:12px;background:var(--card2);border:1px solid var(--border);color:var(--w3);cursor:pointer;transition:all .12s}
+.chip.on{background:rgba(0,212,232,.12);border-color:var(--c);color:var(--c)}
+
+/* ── KARUTE LIST (S0) ── */
+.klist-header{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.klist-title{font-size:18px;font-weight:900}
+.ksearch-wrap{position:relative;margin-bottom:12px}
+.ksearch{width:100%;background:var(--card2);border:1px solid var(--border);border-radius:99px;padding:9px 14px 9px 36px;color:var(--w);font-size:13px;outline:none;transition:border .15s}
+.ksearch:focus{border-color:var(--c)}
+.ksearch-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:14px;pointer-events:none;color:var(--w3)}
+.ksearch-clear{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:20px;height:20px;border-radius:50%;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:10px;cursor:pointer;color:var(--w3)}
+.karute-card{background:var(--card);border:1px solid var(--border);border-radius:var(--rd);padding:13px 14px;margin-bottom:7px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:12px}
+.karute-card:hover{border-color:var(--c2);transform:translateX(2px)}
+.karute-avatar{width:40px;height:40px;border-radius:50%;border:2px solid var(--border2);background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;color:var(--c);font-family:var(--fe);flex-shrink:0}
+.karute-info{flex:1;min-width:0}
+.karute-name{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.karute-meta{font-size:11px;color:var(--w3);margin-top:2px}
+.karute-badge{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+.session-count{font-family:var(--fm);font-size:11px;color:var(--c)}
+.last-date{font-size:10px;color:var(--w3)}
+.empty-state{text-align:center;padding:40px 20px;color:var(--w3)}
+.empty-icon{font-size:36px;margin-bottom:10px}
+.empty-text{font-size:13px;line-height:1.6}
+
+/* ── KARUTE DETAIL / HISTORY ── */
+.karute-hero{background:var(--card2);border:1px solid var(--border);border-radius:var(--rd);padding:16px;margin-bottom:12px}
+.karute-hero-name{font-size:22px;font-weight:900}
+.karute-hero-meta{font-size:12px;color:var(--w3);margin-top:4px}
+.session-item{background:var(--card);border:1px solid var(--border);border-radius:var(--rd);padding:12px 14px;margin-bottom:6px;cursor:pointer;transition:all .15s}
+.session-item:hover{border-color:var(--c2)}
+.session-date{font-family:var(--fm);font-size:10px;color:var(--c);margin-bottom:4px}
+.session-sho{font-size:15px;font-weight:700}
+.session-meta{font-size:11px;color:var(--w3);margin-top:3px}
+.vas-pill{display:inline-flex;align-items:center;gap:5px;font-family:var(--fm);font-size:11px}
+.vas-arrow{color:var(--t)}
+
+/* ── SESSION DETAIL VIEW ── */
+.session-detail-header{background:var(--card2);border:1px solid var(--border);border-radius:var(--rd);padding:14px;margin-bottom:12px}
+.sd-sho{font-size:20px;font-weight:900;color:var(--g)}
+.sd-date{font-family:var(--fm);font-size:10px;color:var(--c);margin-bottom:4px}
+.sd-meta{font-size:12px;color:var(--w3)}
+.pt-chip{padding:4px 10px;border-radius:99px;font-size:11px;background:rgba(0,212,232,.1);border:1px solid var(--c2);color:var(--c)}
+
+/* PULSE UI */
+.pulse-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:12px}
+.psite{background:var(--card);border:1.5px solid var(--border);border-radius:var(--rd);padding:9px;cursor:pointer;transition:all .15s}
+.psite:hover{border-color:var(--c2)}.psite.filled{border-color:var(--t)}.psite.editing{border-color:var(--c);box-shadow:0 0 16px var(--cglow)}
+.psite-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.psite-side{font-size:10px;font-weight:700;font-family:var(--fm)}.psite-name{font-size:11px;color:var(--w2)}
+.mini-canvas{width:100%;height:64px;background:var(--bg);border-radius:3px;position:relative;overflow:hidden}
+.mini-cross{position:absolute;background:rgba(255,255,255,.06);pointer-events:none}
+.mini-cross.h{width:100%;height:1px;top:50%}.mini-cross.v{width:1px;height:100%;left:50%}
+.mini-dot{position:absolute;width:10px;height:10px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 8px currentColor;transition:left .12s,top .12s}
+.pulse-types-mini{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}
+
+/* PLOT OVERLAY */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:200;display:flex;flex-direction:column;align-items:center;padding:16px;display:none;overflow-y:auto}
+.overlay.on{display:flex;animation:scIn .18s ease}
+.plot-wrap{width:100%;max-width:380px;background:var(--card);border:1.5px solid var(--c);border-radius:var(--rd);padding:14px}
+#plot-cv{width:100%;height:220px;background:var(--bg);border-radius:4px;position:relative;overflow:hidden;touch-action:none}
+.plot-label{position:absolute;font-size:9px;color:var(--w3);font-family:var(--fm);pointer-events:none}
+.plot-q{position:absolute;font-size:9px;color:rgba(255,255,255,.08);pointer-events:none;font-family:var(--fm)}
+.plot-cursor{position:absolute;width:16px;height:16px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c),0 0 30px var(--cglow);transform:translate(-50%,-50%);pointer-events:none;left:50%;top:50%;transition:left .04s,top .04s}
+.ptype-chip{padding:4px 9px;border-radius:99px;font-size:11px;cursor:pointer;background:var(--bg);border:1px solid var(--border);color:var(--w3);transition:all .12s}
+.ptype-chip.on{background:rgba(0,212,232,.12);border-color:var(--c);color:var(--c)}
+
+/* JUSMON */
+.qcard{background:var(--card);border:1px solid var(--border);border-radius:var(--rd);padding:11px;margin-bottom:7px}
+.qnum{font-family:var(--fm);font-size:9px;color:var(--c);margin-bottom:3px;letter-spacing:1px}
+.qtext{font-size:13px;font-weight:700;margin-bottom:7px}
+.qopts{display:flex;flex-wrap:wrap;gap:5px}
+.qopt{padding:4px 10px;border-radius:99px;font-size:11px;background:var(--bg);border:1px solid var(--border);color:var(--w3);cursor:pointer;transition:all .12s}
+.qopt.on{background:rgba(0,212,232,.12);border-color:var(--c);color:var(--c)}
+.qopt.neg.on{background:rgba(224,80,96,.1);border-color:var(--r);color:var(--r)}
+
+/* AI RESULT */
+#ai-anim{text-align:center;padding:28px 0;display:none}
+.ai-pulse{display:inline-flex;gap:6px;margin-bottom:14px}
+.ai-pulse-dot{width:8px;height:8px;border-radius:50%;background:var(--border);transition:all .2s}
+.ai-pulse-dot.a{background:var(--c);transform:scale(1.5)}.ai-pulse-dot.d{background:var(--t)}
+.shocard{background:var(--card);border:1px solid var(--border);border-radius:var(--rd);padding:12px;margin-bottom:6px;cursor:pointer;transition:all .15s}
+.shocard:hover{border-color:var(--c2)}.shocard.top{border-color:rgba(212,168,64,.4)}.shocard.confirmed{border-color:var(--g);background:rgba(212,168,64,.06)}
+.sco-bar{height:3px;background:var(--bg);border-radius:2px;margin:7px 0}
+.sco-fill{height:100%;border-radius:2px;background:var(--c);transition:width 1s ease}
+.shocard.top .sco-fill{background:var(--g)}
+.sho-pts{font-size:11px;color:var(--w3);display:flex;flex-wrap:wrap;gap:3px}
+.sho-pt{padding:2px 5px;border-radius:3px;background:var(--bg)}
+
+/* TREATMENT */
+#timer-box{background:var(--card2);border:1.5px solid var(--c);border-radius:var(--rd);padding:14px;text-align:center;margin-bottom:11px}
+.timer-lbl{font-size:10px;color:var(--w3);margin-bottom:3px}
+.timer-num{font-family:var(--fm);font-size:46px;font-weight:600;color:var(--c);letter-spacing:3px;line-height:1}
+.timer-num.warn{color:var(--g);animation:tp .8s infinite}.timer-num.fin{color:var(--t)}
+@keyframes tp{0%,100%{opacity:1}50%{opacity:.4}}
+.timer-row{display:flex;gap:7px;margin-top:9px;justify-content:center}
+.tbtn{padding:6px 14px;border-radius:var(--rd2);font-size:11px;font-weight:700;background:var(--bg);border:1px solid var(--border);color:var(--w3);transition:all .12s}
+.tbtn:hover{border-color:var(--c);color:var(--c)}.tbtn.go{background:var(--c);color:var(--bg);border-color:var(--c)}
+.layer-row{display:flex;gap:4px;margin-bottom:8px}
+.ltab{flex:1;height:26px;border-radius:var(--rd2);font-size:11px;font-weight:700;background:var(--bg);border:1px solid var(--border);color:var(--w3);transition:all .12s}
+.ltab.lc{background:rgba(0,212,232,.12);border-color:var(--c);color:var(--c)}
+.ltab.lg{background:rgba(212,168,64,.12);border-color:var(--g);color:var(--g)}
+.ltab.lt{background:rgba(0,168,150,.12);border-color:var(--t);color:var(--t)}
+.apstep{background:var(--card);border:1px solid var(--border);border-radius:var(--rd);padding:10px 12px;margin-bottom:5px;display:flex;align-items:center;gap:10px;transition:all .15s}
+.apstep.cur{border-color:var(--c);background:rgba(0,212,232,.04);box-shadow:0 0 14px var(--cglow)}.apstep.done{border-color:var(--t);opacity:.55}.apstep.skip{opacity:.3}
+.stepnum{width:26px;height:26px;border-radius:50%;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center;font-family:var(--fm);font-size:10px;font-weight:700;flex-shrink:0;color:var(--w3)}
+.apstep.cur .stepnum{color:var(--c)}.apstep.done .stepnum{color:var(--t);background:rgba(0,168,150,.15)}
+.step-info{flex:1;min-width:0}
+.step-name{font-size:14px;font-weight:900}.step-code{font-family:var(--fm);font-size:10px;color:var(--c);margin-top:1px}.step-meta{font-size:10px;color:var(--w3);margin-top:2px}
+.tech{padding:3px 8px;border-radius:3px;font-size:10px;font-weight:700;font-family:var(--fm)}
+.tech-ton{background:rgba(0,212,232,.18);color:var(--c)}.tech-sed{background:rgba(224,80,96,.18);color:var(--r)}.tech-neu{background:rgba(160,192,216,.1);color:var(--w3)}.tech-mox{background:rgba(212,168,64,.18);color:var(--g)}
+.prog-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.prog-bar{flex:1;height:3px;background:var(--bg);border-radius:2px;overflow:hidden}
+.prog-fill{height:100%;background:var(--t);transition:width .4s}
+
+/* REPORT */
+.pres-hero{text-align:center;padding:16px 0 12px}
+.pres-sho{font-size:28px;font-weight:900;color:var(--g)}
+.pres-sub{font-size:11px;color:var(--w3);margin-top:3px}
+.pres-card{background:var(--card);border-left:3px solid var(--g);border-radius:0 var(--rd) var(--rd) 0;padding:13px;margin-bottom:9px}
+.pres-card-t{font-size:10px;color:var(--g);font-weight:700;margin-bottom:5px;font-family:var(--fm);letter-spacing:1px}
+.pres-card-b{font-size:13px;line-height:1.75;color:var(--w)}
+.sc-item{display:flex;align-items:flex-start;gap:9px;padding:9px;background:var(--card);border-radius:var(--rd2);margin-bottom:5px}
+.sc-icon{font-size:17px;flex-shrink:0;margin-top:1px}.sc-text{font-size:12px;color:var(--w2);line-height:1.55}
+.vas-row2{display:flex;align-items:center;gap:9px;margin-bottom:7px}
+.vas-lbl{width:52px;font-size:11px;color:var(--w3);text-align:right;flex-shrink:0}
+.vas-track{flex:1;height:8px;background:var(--bg);border-radius:4px;overflow:hidden}
+.vas-before{height:100%;background:var(--border2);border-radius:4px;transition:width 1s}
+.vas-after{height:100%;background:var(--t);border-radius:4px;transition:width 1.2s .3s}
+.vas-num{width:22px;font-family:var(--fm);font-size:11px;text-align:right}
+.radar-wrap{display:flex;justify-content:center;margin:8px 0 4px}
+
+/* ══ 四診タブ ══ */
+.shin-tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:12px}
+.shin-tab{flex:1;padding:8px 4px;font-size:10px;font-weight:700;border:none;cursor:pointer;text-align:center;background:none;color:var(--w3);border-bottom:2px solid transparent;transition:all .2s;font-family:var(--fj)}
+.shin-tab.active{color:var(--c);border-bottom-color:var(--c)}
+.shin-item{background:var(--card);border:1px solid var(--border);border-radius:var(--rd);padding:11px 13px;margin-bottom:6px;cursor:pointer;transition:all .12s}
+.shin-item:hover{border-color:var(--c2)}
+.shin-item.on{background:rgba(0,212,232,.06);border-color:var(--c)}
+.shin-item-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.shin-item-label{font-size:13px;font-weight:700;color:var(--w)}
+.shin-item-check{color:var(--t);font-size:14px}
+.shin-item-desc{font-size:11px;color:var(--w3);margin-bottom:5px}
+.shin-pattern{display:inline-flex;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:700}
+
+/* 撮影画面 */
+.cap-card{background:var(--card);border:1px solid var(--border);border-radius:var(--rd);padding:14px;margin-bottom:8px;transition:all .2s}
+.cap-card.done{border-color:var(--t);background:rgba(0,184,154,.05)}
+.cap-thumb{width:64px;height:64px;border-radius:10px;background:var(--card2);border:1.5px dashed var(--border2);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;transition:all .2s}
+.cap-card.done .cap-thumb{background:rgba(0,184,154,.12);border:1.5px solid var(--t)}
+.cap-thumb img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.ai-banner{background:rgba(0,212,232,.07);border:1px solid rgba(0,212,232,.3);border-radius:var(--rd);padding:10px 12px;margin-bottom:10px}
+.ai-badge{display:inline-block;font-size:8px;font-weight:800;letter-spacing:.5px;padding:1px 5px;border-radius:3px;background:rgba(0,212,232,.15);border:1px solid rgba(0,212,232,.4);color:var(--c);margin-left:5px;vertical-align:middle}
+.cap-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.cap-tag{padding:2px 8px;border-radius:99px;font-size:10px;background:rgba(0,184,154,.12);color:var(--t);border:1px solid rgba(0,184,154,.3)}
+
+/* 八綱サマリー */
+.hakko-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.hakko-cell{background:var(--card2);border-radius:var(--rd2);padding:8px 12px;text-align:center;border:1px solid var(--border)}
+.hakko-pair{font-size:9px;color:var(--w3);margin-bottom:2px}
+.hakko-val{font-size:14px;font-weight:700}
+
+/* 患者説明画面 */
+.gogyo-mini{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px;background:var(--card2);border-radius:var(--rd);margin-bottom:10px;border:1px solid var(--border)}
+.gogyo-node{width:40px;height:40px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff}
+.gogyo-arrow{color:var(--t);font-size:12px;font-weight:700}
+.explain-card{border-radius:var(--rd);padding:12px;margin-bottom:8px;border-left:3px solid}
+.yojo-card{background:var(--card);border:1px solid var(--border);border-radius:var(--rd);padding:12px;margin-bottom:6px}
+.yojo-title{font-size:10px;font-weight:700;letter-spacing:1px;margin-bottom:6px;display:flex;align-items:center;gap:5px}
+.yojo-body{font-size:12px;color:var(--w2);line-height:1.75}
+
+/* 経穴カード展開 */
+.pt-expand-card{background:var(--card);border:1px solid var(--border);border-radius:var(--rd);margin-bottom:6px;overflow:hidden;transition:all .15s}
+.pt-expand-card.open{border-color:var(--g)}
+.pt-expand-header{padding:11px 13px;cursor:pointer;display:flex;align-items:center;gap:10px}
+.pt-expand-id{width:36px;height:36px;border-radius:50%;background:rgba(212,168,64,.12);border:1px solid rgba(212,168,64,.3);display:flex;align-items:center;justify-content:center;font-family:var(--fm);font-size:9px;font-weight:700;color:var(--g);flex-shrink:0}
+.pt-expand-body{padding:0 13px 11px;border-top:1px solid var(--border);display:none}
+.pt-expand-card.open .pt-expand-body{display:block}
+.pt-expand-arrow{margin-left:auto;color:var(--w3);font-size:12px;transition:transform .2s}
+.pt-expand-card.open .pt-expand-arrow{transform:rotate(90deg);color:var(--g)}
+
+/* ステップバー */
+.step-strip{display:flex;align-items:center;justify-content:center;gap:3px;padding:8px 0;margin-bottom:10px}
+.step-circle-s{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;border:1.5px solid var(--border);color:var(--w3);background:var(--card)}
+.step-circle-s.done{background:var(--t);color:var(--bg);border-color:var(--t)}
+.step-circle-s.cur{background:var(--c);color:var(--bg);border-color:var(--c);box-shadow:0 0 10px var(--cglow)}
+.step-line-s{width:12px;height:1px;background:var(--border)}
+.step-line-s.done{background:var(--t)}
+
+/* TOAST & CONFIRM */
+#toast{position:fixed;top:60px;left:50%;transform:translateX(-50%) translateY(-12px);background:var(--bg2);border:1px solid var(--c);border-radius:var(--rd);padding:7px 14px;font-size:12px;color:var(--c);z-index:400;opacity:0;transition:all .25s;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.conf-ov{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:300;display:flex;align-items:center;justify-content:center;padding:20px;display:none}
+.conf-ov.on{display:flex;animation:scIn .18s}
+.conf-box{background:var(--card2);border:1.5px solid var(--g);border-radius:var(--rd);padding:18px;width:100%;max-width:340px}
+.conf-t{font-size:15px;font-weight:900;color:var(--g);margin-bottom:7px}
+.conf-b{font-size:12px;color:var(--w2);line-height:1.65;margin-bottom:14px;white-space:pre-line}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- HEADER -->
+<div id="hdr">
+  <div class="logo">ShoNavi <em>弁証論治ナビゲーション</em></div>
+  <div class="row" style="gap:6px">
+    <button class="hbtn" id="btn-settings" title="設定">⚙</button>
+    <button class="hbtn" id="btn-stealth" title="ステルス">👁</button>
+    <button class="hbtn" id="btn-hdr-action" title="新規">＋</button>
+  </div>
+</div>
+
+<!-- PHASE STRIP -->
+<div id="phases">
+  <div class="ph active" id="ph0"><div class="phnum">1</div>カルテ</div>
+  <div class="ph" id="ph1"><div class="phnum">2</div>四診</div>
+  <div class="ph" id="ph2"><div class="phnum">3</div>弁証</div>
+  <div class="ph" id="ph3"><div class="phnum">4</div>施術</div>
+  <div class="ph" id="ph4"><div class="phnum">5</div>説明</div>
+  <div class="ph" id="ph5"><div class="phnum">6</div>報告</div>
+</div>
+
+<!-- SCREENS -->
+<div id="scr">
+
+<!-- ══ S0: KARUTE ══ -->
+<div class="sc on" id="sc0">
+  <div id="v-klist">
+    <div class="klist-header">
+      <div class="klist-title fi">カルテ一覧</div>
+      <div style="font-family:var(--fm);font-size:10px;color:var(--w3)" id="karute-count">0件</div>
+    </div>
+    <div class="ksearch-wrap">
+      <span class="ksearch-icon">🔍</span>
+      <input class="ksearch" id="search-input" placeholder="患者名で検索...">
+      <span class="ksearch-clear" id="search-clear" style="display:none">✕</span>
+    </div>
+    <div id="karute-list"></div>
+    <div style="margin-top:18px">
+      <div class="flabel" style="margin-bottom:6px">データのバックアップ</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn" id="btn-export" style="flex:1;font-size:12px">⬇ エクスポート</button>
+        <button class="btn" id="btn-import" style="flex:1;font-size:12px">⬆ インポート</button>
+      </div>
+      <input type="file" id="import-file" accept=".json,application/json" style="display:none">
+    </div>
+  </div>
+
+  <div id="v-kedit" style="display:none">
+    <div class="row" style="margin-bottom:12px">
+      <button class="hbtn" id="btn-back-klist" style="margin-right:6px">←</button>
+      <div style="font-size:16px;font-weight:900" id="kedit-title">新規カルテ作成</div>
+    </div>
+    <div class="g2" style="margin-bottom:10px">
+      <div><div class="flabel">患者名 *</div><input class="finput" id="pt-name" placeholder="田中 一郎"></div>
+      <div><div class="flabel">年齢</div><input class="finput" id="pt-age" type="number" placeholder="42"></div>
+    </div>
+    <div class="g2" style="margin-bottom:10px">
+      <div>
+        <div class="flabel">性別</div>
+        <select class="finput" id="pt-sex">
+          <option value="m">男性</option><option value="f">女性</option><option value="o">その他</option>
+        </select>
+      </div>
+      <div>
+        <div class="flabel">妊娠</div>
+        <select class="finput" id="pt-preg">
+          <option value="0">なし / 不明</option><option value="1">妊娠中</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-bottom:10px">
+      <div class="flabel">主訴（複数可）</div>
+      <div class="chips" id="cc-chips">
+        <span class="chip" data-v="headache">頭痛</span>
+        <span class="chip" data-v="insomnia">不眠</span>
+        <span class="chip" data-v="fatigue">倦怠感</span>
+        <span class="chip" data-v="stiffness">肩こり</span>
+        <span class="chip" data-v="lumbago">腰痛</span>
+        <span class="chip" data-v="cold">冷え</span>
+        <span class="chip" data-v="stress">ストレス</span>
+        <span class="chip" data-v="digestion">胃腸不調</span>
+        <span class="chip" data-v="anxiety">不安感</span>
+        <span class="chip" data-v="edema">むくみ</span>
+        <span class="chip" data-v="pain">慢性疼痛</span>
+        <span class="chip" data-v="menstrual">月経不順</span>
+        <span class="chip" data-v="palpitation">動悸</span>
+        <span class="chip" data-v="dizzy">めまい</span>
+      </div>
+    </div>
+    <div style="margin-bottom:10px">
+      <div class="flabel">VAS（本日施術前）: <span id="vas-bv" style="color:var(--c)">5</span></div>
+      <input type="range" id="vas-b" min="0" max="10" value="5" style="width:100%;accent-color:var(--c)">
+      <div class="row" style="justify-content:space-between;font-size:10px;color:var(--w3);margin-top:2px">
+        <span>0 痛みなし</span><span>10 最大</span>
+      </div>
+    </div>
+    <div>
+      <div class="flabel">特記事項・既往歴</div>
+      <textarea class="finput" id="pt-note" rows="3" placeholder="アレルギー、既往歴、特記事項など"></textarea>
+    </div>
+  </div>
+
+  <div id="v-kdetail" style="display:none">
+    <div class="row" style="margin-bottom:12px">
+      <button class="hbtn" id="btn-back-klist2">←</button>
+      <div class="fi"></div>
+      <button class="hbtn" id="btn-edit-karute" title="カルテ編集">✏</button>
+      <button class="hbtn btn-r" id="btn-delete-karute" title="カルテ削除" style="color:var(--r)">🗑</button>
+    </div>
+    <div class="karute-hero" id="kd-hero"></div>
+    <div class="slabel">施術録 <span id="session-count-lbl" style="font-family:var(--fj);font-weight:400;color:var(--w3);letter-spacing:0"></span></div>
+    <div id="session-list"></div>
+  </div>
+
+  <div id="v-sdetail" style="display:none">
+    <div class="row" style="margin-bottom:12px">
+      <button class="hbtn" id="btn-back-kdetail">←</button>
+      <div style="font-size:14px;font-weight:700" class="fi">施術録詳細</div>
+      <button class="hbtn btn-r" id="btn-delete-session" title="この記録を削除" style="color:var(--r)">🗑</button>
+    </div>
+    <div id="sd-content"></div>
+  </div>
+</div>
+
+<!-- ══ S1: 四診（撮影 + 望・聞・問・切） ══ -->
+<div class="sc" id="sc1">
+  <!-- 撮影サブ画面 -->
+  <div id="v-capture">
+    <div class="slabel">撮影 — 診察準備</div>
+    <div style="font-size:11px;color:var(--w3);margin-bottom:12px">顔面・舌を撮影すると、AIが望診の初見(候補)を作成します。初見は施術者が実物と照合して確定・修正します</div>
+
+    <div id="cap-face" class="cap-card">
+      <div class="row" style="gap:12px">
+        <div class="cap-thumb" id="cap-thumb-face">🧑</div>
+        <div class="fi">
+          <div style="font-size:13px;font-weight:700;margin-bottom:3px">顔面撮影</div>
+          <div style="font-size:11px;color:var(--w3);margin-bottom:8px">正面から顔全体を撮影・観察</div>
+          <div style="font-size:10px;color:var(--w3)">望色・望神・顔面診に使用</div>
+        </div>
+        <button class="tbtn" id="btn-cap-face">撮影</button>
+        <input type="file" id="file-face" accept="image/*" capture="environment" style="display:none">
+      </div>
+      <div class="cap-tags" id="cap-face-tags" style="display:none">
+        <span class="cap-tag">顔色確認</span>
+        <span class="cap-tag">三焦区分</span>
+        <span class="cap-tag">部位別臓腑配当</span>
+      </div>
+    </div>
+
+    <div id="cap-tongue" class="cap-card">
+      <div class="row" style="gap:12px">
+        <div class="cap-thumb" id="cap-thumb-tongue">👅</div>
+        <div class="fi">
+          <div style="font-size:13px;font-weight:700;margin-bottom:3px">舌撮影</div>
+          <div style="font-size:11px;color:var(--w3);margin-bottom:8px">舌を出して正面から撮影</div>
+          <div style="font-size:10px;color:var(--w3)">舌色・舌形・舌苔の分析に使用</div>
+        </div>
+        <button class="tbtn" id="btn-cap-tongue">撮影</button>
+        <input type="file" id="file-tongue" accept="image/*" capture="environment" style="display:none">
+      </div>
+      <div class="cap-tags" id="cap-tongue-tags" style="display:none">
+        <span class="cap-tag">舌色判定</span>
+        <span class="cap-tag">舌形分析</span>
+        <span class="cap-tag">舌苔評価</span>
+        <span class="cap-tag">三焦対応</span>
+      </div>
+    </div>
+
+    <div class="card" style="border-left:2px solid var(--c);padding:12px 13px;margin-top:4px;margin-bottom:8px">
+      <div class="row" style="gap:10px;align-items:center">
+        <div class="fi">
+          <div style="font-size:11px;color:var(--c);font-weight:700;margin-bottom:3px">🤖 AI初見（望診補助）</div>
+          <div style="font-size:10.5px;color:var(--w2);line-height:1.6" id="ai-status">撮影した画像からAIが望診所見の候補を作成します。結果は必ず実際の観察と照合してください。</div>
+        </div>
+        <button class="tbtn" id="btn-ai-shoken" disabled>AI初見<br>を作成</button>
+      </div>
+    </div>
+
+    <div class="card" style="border-left:2px solid var(--g);padding:11px 13px;margin-top:4px">
+      <div style="font-size:10px;color:var(--g);font-weight:700;margin-bottom:4px">💡 撮影のコツ</div>
+      <div style="font-size:11px;color:var(--w2);line-height:1.7">自然光のもと、正面から撮影してください。舌は自然に出し、力を入れすぎないようにしましょう。</div>
+    </div>
+
+    <button class="btn btn-p" id="btn-to-shishin" style="margin-top:12px;height:40px;font-size:13px">四診ナビへ進む →</button>
+  </div>
+
+  <!-- 四診ナビサブ画面 -->
+  <div id="v-shishin" style="display:none">
+    <div class="row" style="margin-bottom:8px">
+      <button class="hbtn" id="btn-back-capture" style="margin-right:6px">←</button>
+      <div style="font-size:14px;font-weight:700" class="fi">四診ナビゲーション</div>
+      <div style="font-family:var(--fm);font-size:10px;color:var(--c)" id="shin-sel-count">0項目</div>
+    </div>
+
+    <!-- 進捗バー -->
+    <div style="height:3px;background:var(--border);border-radius:2px;margin-bottom:10px;overflow:hidden">
+      <div id="shin-prog" style="height:100%;background:linear-gradient(90deg,var(--c),var(--t));border-radius:2px;width:0%;transition:width .4s"></div>
+    </div>
+
+    <!-- タブ -->
+    <div class="shin-tabs">
+      <button class="shin-tab active" data-st="bo" onclick="setShinTab('bo')">👁 望診</button>
+      <button class="shin-tab" data-st="bun" onclick="setShinTab('bun')">👂 聞診</button>
+      <button class="shin-tab" data-st="mon" onclick="setShinTab('mon')">💬 問診</button>
+      <button class="shin-tab" data-st="setsu" onclick="setShinTab('setsu')">🤚 切診</button>
+    </div>
+
+    <div id="shin-body"></div>
+  </div>
+</div>
+
+<!-- ══ S2: 弁証（AI判定 + 八綱サマリー） ══ -->
+<div class="sc" id="sc2">
+  <div class="slabel">弁証 AI 判定</div>
+  <div id="ai-anim">
+    <div style="font-family:var(--fm);font-size:11px;color:var(--c);letter-spacing:2px;margin-bottom:10px">ANALYZING PATTERN...</div>
+    <div class="ai-pulse" id="ai-dots"></div>
+    <div style="font-size:11px;color:var(--w3);margin-top:8px">四診データ × 問診ベクトルで20証のコサイン類似度を計算中</div>
+  </div>
+  <div id="ai-res" style="display:none">
+    <div style="font-size:11px;color:var(--w3);margin-bottom:10px">証をタップして <b style="color:var(--g)">確定</b> してください</div>
+    <div id="sho-list"></div>
+
+    <!-- 八綱サマリー -->
+    <div id="hakko-panel" style="display:none">
+      <div class="slabel" style="margin-top:6px">八綱分類</div>
+      <div class="hakko-grid" id="hakko-grid"></div>
+    </div>
+
+    <div id="conf-panel" style="display:none" class="card">
+      <div class="slabel">確定証</div>
+      <div class="row" style="margin-top:6px;gap:10px">
+        <div style="font-size:22px;font-weight:900;color:var(--g)" id="conf-name">—</div>
+        <div class="fi"></div>
+        <div class="badge bg" id="conf-cat">—</div>
+      </div>
+      <div style="font-size:12px;color:var(--w3);margin-top:7px;line-height:1.65" id="conf-desc">—</div>
+      <!-- 五行属性表示 -->
+      <div id="gogyo-badge-wrap" style="margin-top:8px;display:none">
+        <div class="sep"></div>
+        <div style="font-size:10px;color:var(--w3);margin-bottom:5px">五行属性</div>
+        <div id="gogyo-badge"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S3: 施術（タイマー + 経穴展開カード） ══ -->
+<div class="sc" id="sc3">
+  <div id="timer-box">
+    <div class="timer-lbl">置鍼タイマー</div>
+    <div class="timer-num" id="tnum">15:00</div>
+    <div class="timer-row">
+      <button class="tbtn" id="t-m">－1分</button>
+      <button class="tbtn go" id="t-go">▶ 開始</button>
+      <button class="tbtn" id="t-p">＋1分</button>
+      <button class="tbtn" id="t-r">リセット</button>
+    </div>
+  </div>
+  <div class="layer-row" id="layer-row">
+    <button class="ltab lc" onclick="setLayer('hon')">本治穴</button>
+    <button class="ltab" onclick="setLayer('hyo')">標治穴</button>
+    <button class="ltab" onclick="setLayer('cho')">調整穴</button>
+    <button class="ltab" onclick="setLayer('all')">全穴</button>
+  </div>
+  <div class="prog-row">
+    <div style="font-size:10px;color:var(--w3)">施術進捗</div>
+    <div class="prog-bar fi"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    <div id="prog-txt" style="font-size:10px;color:var(--t);font-family:var(--fm)">0/0</div>
+  </div>
+  <div id="ap-list"></div>
+</div>
+
+<!-- ══ S4: 患者説明（五行 + 養生） ══ -->
+<div class="sc" id="sc4">
+  <div class="slabel">患者説明 — 五行養生ガイド</div>
+
+  <div id="explain-hero" style="margin-bottom:12px"></div>
+
+  <div id="gogyo-sosei-wrap" style="display:none;margin-bottom:10px">
+    <div class="slabel">相生関係</div>
+    <div class="gogyo-mini" id="gogyo-sosei-row"></div>
+  </div>
+
+  <div id="explain-text-wrap" style="display:none">
+    <div class="slabel">説明要点</div>
+    <div class="explain-card" id="explain-text-card"></div>
+  </div>
+
+  <div id="yojo-wrap" style="display:none">
+    <div class="slabel">養生アドバイス</div>
+    <div class="yojo-card">
+      <div class="yojo-title" style="color:var(--t)">🌿 生活養生</div>
+      <div class="yojo-body" id="yojo-seikatsu">—</div>
+    </div>
+    <div class="yojo-card">
+      <div class="yojo-title" style="color:var(--g)">🍽️ 食養生</div>
+      <div class="yojo-body" id="yojo-shokuji">—</div>
+    </div>
+    <div class="yojo-card">
+      <div class="yojo-title" style="color:var(--c)">💊 セルフケア（経穴）</div>
+      <div class="yojo-body" id="yojo-selfcare">—</div>
+    </div>
+  </div>
+
+  <div id="explain-empty" class="empty-state" style="padding:30px 0">
+    <div class="empty-icon">🌿</div>
+    <div class="empty-text">証を確定すると<br>五行養生ガイドが表示されます</div>
+  </div>
+</div>
+
+<!-- ══ S5: 報告 ══ -->
+<div class="sc" id="sc5">
+  <div class="pres-hero">
+    <div style="font-size:10px;color:var(--w3);font-family:var(--fm);letter-spacing:2px;margin-bottom:4px">TREATMENT REPORT</div>
+    <div class="pres-sho" id="rep-sho">—</div>
+    <div class="pres-sub" id="rep-sub">—</div>
+  </div>
+  <div class="slabel">脈診バランス</div>
+  <div class="radar-wrap" id="radar"></div>
+  <div class="slabel" style="margin-top:6px">VAS 比較</div>
+  <div class="card">
+    <div class="flabel" style="margin-bottom:7px">施術後 VAS: <span id="vas-av" style="color:var(--t)">3</span></div>
+    <input type="range" id="vas-a" min="0" max="10" value="3" style="width:100%;margin-bottom:10px;accent-color:var(--t)">
+    <div id="vas-bars"></div>
+  </div>
+  <div class="slabel" style="margin-top:4px">証の説明（患者向け）</div>
+  <div class="pres-card">
+    <div class="pres-card-t">DIAGNOSIS EXPLANATION</div>
+    <div class="pres-card-b" id="rep-explain">—</div>
+  </div>
+  <div class="slabel">セルフケア推奨</div>
+  <div id="rep-sc"></div>
+  <div class="slabel" style="margin-top:4px">施術メモ</div>
+  <div style="margin-bottom:10px">
+    <textarea class="finput" id="session-memo" rows="3" placeholder="施術メモ・次回への申し送り事項（任意）"></textarea>
+  </div>
+  <div class="slabel">施術使用穴</div>
+  <div id="rep-pts" style="display:flex;flex-wrap:wrap;gap:5px;padding-bottom:20px"></div>
+</div>
+
+</div><!-- /scr -->
+
+<!-- ACTION BAR -->
+<div id="act">
+  <button class="btn btn-s" id="btn-back" style="max-width:78px;display:none">← 戻る</button>
+  <button class="btn btn-p" id="btn-next">次へ →</button>
+</div>
+</div><!-- /app -->
+
+<!-- PULSE PLOT OVERLAY -->
+<div class="overlay" id="plot-ov">
+  <div class="plot-wrap" style="margin-top:8px">
+    <div class="row" style="margin-bottom:10px">
+      <div>
+        <div style="font-family:var(--fm);font-size:10px;color:var(--c);letter-spacing:1px" id="plot-site-lbl">L 寸</div>
+        <div style="font-size:14px;font-weight:900" id="plot-site-name">寸（すん）</div>
+      </div>
+      <div class="fi"></div>
+      <button class="hbtn" onclick="closePlot()">✕</button>
+    </div>
+    <div class="row" style="justify-content:space-between;font-size:9px;color:var(--w3);margin-bottom:4px;font-family:var(--fm)">
+      <span>← 虚（Deficiency）</span><span>実（Excess）→</span>
+    </div>
+    <div id="plot-cv">
+      <div style="position:absolute;width:100%;height:1px;background:rgba(255,255,255,.08);top:50%"></div>
+      <div style="position:absolute;height:100%;width:1px;background:rgba(255,255,255,.08);left:50%"></div>
+      <div class="plot-label" style="top:4px;left:50%;transform:translateX(-50%)">浮（Superficial）</div>
+      <div class="plot-label" style="bottom:4px;left:50%;transform:translateX(-50%)">沈（Deep）</div>
+      <div class="plot-q" style="top:8px;left:8px">浮・虚</div>
+      <div class="plot-q" style="top:8px;right:8px">浮・実</div>
+      <div class="plot-q" style="bottom:8px;left:8px">沈・虚</div>
+      <div class="plot-q" style="bottom:8px;right:8px">沈・実</div>
+      <div class="plot-cursor" id="pcursor"></div>
+    </div>
+    <div style="text-align:center;margin-top:5px;font-family:var(--fm);font-size:10px;color:var(--w3)" id="plot-coords">X: 0.0  Y: 0.0</div>
+    <div style="margin-top:12px">
+      <div class="slabel">脈象タイプ（複数可）</div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px" id="ptype-list"></div>
+    </div>
+    <div class="row" style="gap:8px;margin-top:14px">
+      <button class="btn btn-s" style="max-width:80px" onclick="resetPlot()">リセット</button>
+      <button class="btn btn-p" onclick="savePlot()">保存する</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM OVERLAY -->
+<div class="conf-ov" id="conf-ov">
+  <div class="conf-box">
+    <div class="conf-t" id="conf-t">確認</div>
+    <div class="conf-b" id="conf-b">よろしいですか？</div>
+    <div class="row" style="gap:8px">
+      <button class="btn btn-s" style="max-width:80px" onclick="closeConf()">いいえ</button>
+      <button class="btn btn-g" id="conf-ok">確定する</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS OVERLAY -->
+<div class="conf-ov" id="settings-ov">
+  <div class="conf-box">
+    <div class="conf-t">設定 — AI連携</div>
+    <div style="text-align:left;margin-bottom:12px">
+      <div class="flabel">Anthropic APIキー</div>
+      <input class="finput" id="api-key-input" type="password" placeholder="sk-ant-..." autocomplete="off">
+      <div style="font-size:10px;color:var(--w3);line-height:1.8;margin-top:8px">・AI初見の実行時のみ、撮影画像がAnthropic APIへ送信されます（API利用料が発生）<br>・キーはこの端末内にのみ保存され、バックアップには含まれません<br>・患者さまへの説明と同意のうえご利用ください</div>
+    </div>
+    <div class="row" style="gap:8px">
+      <button class="btn btn-s" style="max-width:80px" onclick="closeSettings()">閉じる</button>
+      <button class="btn btn-p" id="settings-save">保存する</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ══════════════════════════════════════════════════════════
+   STORAGE HELPERS
+══════════════════════════════════════════════════════════ */
+/* window.storage(Claude.ai環境)が無い通常ブラウザでは localStorage にフォールバック */
+const _lsStore = {
+  async get(key){ const v = localStorage.getItem('shonavi:'+key); return v===null ? null : { value: v }; },
+  async set(key, val){ localStorage.setItem('shonavi:'+key, val); },
+  async delete(key){ localStorage.removeItem('shonavi:'+key); },
+  async list(prefix){
+    const keys = [];
+    for(let i=0; i<localStorage.length; i++){
+      const k = localStorage.key(i);
+      if(k && k.startsWith('shonavi:') && k.slice(8).startsWith(prefix||'')) keys.push(k.slice(8));
+    }
+    return { keys };
+  }
+};
+const DB = (typeof window!=='undefined' && window.storage && typeof window.storage.get==='function') ? window.storage : _lsStore;
+async function dbGet(key){ try{ const r=await DB.get(key); return r?JSON.parse(r.value):null; }catch(e){ console.warn('dbGet failed:', key, e); return null; } }
+async function dbSet(key,val){ try{ await DB.set(key, JSON.stringify(val)); return true; }catch(e){ console.warn('dbSet failed:', key, e); return false; } }
+async function dbDel(key){ try{ await DB.delete(key); return true; }catch(e){ console.warn('dbDel failed:', key, e); return false; } }
+async function dbList(prefix){ try{ const r=await DB.list(prefix); if(!r) return []; return (r.keys||[]).map(k=>typeof k==='object'?k.key:k); }catch(e){ console.warn('dbList failed:', prefix, e); return []; } }
+/* HTMLエスケープ(ユーザー入力の埋め込み用) */
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+async function getKaruteIndex(){ return (await dbGet('__karute_index__'))||[]; }
+async function setKaruteIndex(ids){ await dbSet('__karute_index__', ids); }
+async function getSessIndex(karuteId){ return (await dbGet('__sess_index__:'+karuteId))||[]; }
+async function setSessIndex(karuteId, ids){ await dbSet('__sess_index__:'+karuteId, ids); }
+
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function fmtDate(ts){ const d=new Date(ts); return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`; }
+function fmtDateTime(ts){ const d=new Date(ts); return `${fmtDate(ts)} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
+
+/* ══════════════════════════════════════════════════════════
+   APP STATE
+══════════════════════════════════════════════════════════ */
+const S = {
+  karutes: [],
+  activeKarute: null,
+  activeSessions: [],
+  viewingSession: null,
+  phase: 0,
+  sessionId: null,
+  patient: { name:'', age:'', sex:'m', preg:false, cc:[], note:'', vasBefore:5 },
+  // 四診統合データ
+  shinTab: 'bo',      // 現在の四診タブ
+  shinData: {},       // 選択中の四診データ {key: pattern}
+  captured: { face:false, tongue:false }, // 撮影フラグ
+  images: { face:null, tongue:null },     // 撮影画像(dataURL・セッション中のみ保持)
+  aiShoken: null,                          // AI初見 {suggested, reasons, note, createdAt, confirmed}
+  s1sub: 'capture',   // 'capture' | 'shishin'
+  // 脈診（切診連携）
+  pulse: {
+    'L寸':{x:0,y:0,types:[]}, 'R寸':{x:0,y:0,types:[]},
+    'L関':{x:0,y:0,types:[]}, 'R関':{x:0,y:0,types:[]},
+    'L尺':{x:0,y:0,types:[]}, 'R尺':{x:0,y:0,types:[]},
+  },
+  // 旧問診（十問）も保持
+  jm: {},
+  results: [],
+  confirmed: null,
+  treatment: { points:[], layer:'hon' },
+  vasAfter: 3,
+  plotSite: null,
+  plotTmp: { x:0, y:0, types:[] },
+  s0mode: 'klist',
+  editingKarute: false,
+  expandedPt: null, // 施術画面での展開経穴ID
+};
+
+/* ══════════════════════════════════════════════════════════
+   MASTER DATA
+══════════════════════════════════════════════════════════ */
+const SITES=[
+  {k:'L寸',label:'寸（すん）',side:'左',col:'var(--c)'},
+  {k:'R寸',label:'寸（すん）',side:'右',col:'var(--g)'},
+  {k:'L関',label:'関（かん）',side:'左',col:'var(--c)'},
+  {k:'R関',label:'関（かん）',side:'右',col:'var(--g)'},
+  {k:'L尺',label:'尺（しゃく）',side:'左',col:'var(--c)'},
+  {k:'R尺',label:'尺（しゃく）',side:'右',col:'var(--g)'},
+];
+const PTYPES=['浮脈','沈脈','数脈','遅脈','弦脈','滑脈','渋脈','緊脈','洪脈','細脈','微脈','虚脈','実脈','弱脈','濡脈','促脈','結脈','代脈'];
+
+/* 五行マスターデータ */
+const GOGYO=[
+  {id:'wood',n:'木',yin:'肝',yang:'胆',sense:'目',tissue:'筋',emotion:'怒',season:'春',taste:'酸',climate:'風',col:'#4ade80',
+   advice:'肝気の巡りを促すため、毎朝の軽い散歩や深呼吸を実践しましょう。ストレスを溜め込まず、感情を適切に発散することが大切です。',
+   shokuji:'酸味のある食材（梅・柑橘類・酢）を適度に摂りましょう。緑の野菜・春菊・セロリが肝を養います。アルコールと過食は肝に負担をかけます。'},
+  {id:'fire',n:'火',yin:'心',yang:'小腸',sense:'舌',tissue:'血脈',emotion:'喜',season:'夏',taste:'苦',climate:'暑',col:'#f87171',
+   advice:'心を穏やかに保ち、過度な興奮・緊張を避けましょう。午後11時〜午前1時（子の刻）に熟睡することが心を養います。',
+   shokuji:'苦味の食材（ゴーヤ・緑茶・蓮の実）で心火を鎮めましょう。トマト・ニンジン・赤い食材が心の気血を補います。'},
+  {id:'earth',n:'土',yin:'脾',yang:'胃',sense:'口',tissue:'肌肉',emotion:'思',season:'土用',taste:'甘',climate:'湿',col:'#fbbf24',
+   advice:'消化器を大切にするため、暴飲暴食を避けゆっくりよく噛んで食べましょう。食後の軽い散歩（15分程度）が脾の運化を助けます。',
+   shokuji:'自然な甘味（山芋・かぼちゃ・小豆・はと麦）で脾を補いましょう。冷たい飲食物・生ものは脾を傷めるため控えましょう。'},
+  {id:'metal',n:'金',yin:'肺',yang:'大腸',sense:'鼻',tissue:'皮毛',emotion:'悲',season:'秋',taste:'辛',climate:'燥',col:'#94a3b8',
+   advice:'深呼吸（腹式呼吸）を1日10回実践し肺気を養いましょう。乾燥を防ぐため加湿器を活用し、鼻・喉を保護することが重要です。',
+   shokuji:'梨・白きくらげ・百合根・大根など白い食材が肺を潤します。辛味（生姜・葱・山椒）を適度に摂ると宣発作用が促されます。'},
+  {id:'water',n:'水',yin:'腎',yang:'膀胱',sense:'耳',tissue:'骨',emotion:'恐',season:'冬',taste:'鹹',climate:'寒',col:'#60a5fa',
+   advice:'早寝遅起きで腎精を蓄えましょう。腰・下腹部を常に温め（腹巻き・カイロ）、過度な性行為・過労・恐怖を避けることが腎を守ります。',
+   shokuji:'黒豆・黒ごま・ひじき・わかめ・くるみなど黒い食材・海産物が腎を補います。鹹（塩辛い）味は適量なら腎に良いですが、過剰は禁物です。'},
+];
+const GOGYO_ORDER=['fire','earth','metal','water','wood']; // 相生順（木→火→土→金→水→木）
+// 証→五行マッピング
+const SHO_GOGYO={
+  'qi-d':'earth','qi-s':'wood','qi-r':'wood','bl-d':'wood','bl-s':'wood','fl-r':'earth',
+  'lr-qi':'wood','ht-f':'fire','sp-qi':'earth','lu-qi':'metal','ki-d':'water','lr-ki':'water',
+  'ki-y':'water','dh':'earth','wc':'metal','pd':'earth','ly':'wood','hs':'fire','sdm':'earth','yf':'water'
+};
+
+/* 四診望診データ */
+const BOSHIN_DATA=[
+  {group:'舌色',items:[
+    {id:'tongue_pale',label:'淡白舌',desc:'正常より色が薄い',pattern:'気虚・血虚・陽虚'},
+    {id:'tongue_red',label:'紅舌',desc:'正常より赤い',pattern:'熱証'},
+    {id:'tongue_crimson',label:'絳舌',desc:'深紅色を呈する',pattern:'陰虚火旺'},
+    {id:'tongue_purple',label:'紫舌',desc:'紫色・暗紫色',pattern:'瘀血・寒凝'},
+  ]},
+  {group:'舌形',items:[
+    {id:'tongue_fat',label:'胖舌',desc:'正常より大きく厚い',pattern:'水湿内停・痰飲'},
+    {id:'tongue_thin',label:'痩舌',desc:'正常より薄く小さい',pattern:'気血両虚・陰虚'},
+    {id:'tongue_cracked',label:'裂紋舌',desc:'舌面にひび割れあり',pattern:'陰虚・血虚'},
+    {id:'tongue_tooth',label:'歯痕舌',desc:'舌辺に歯の痕あり',pattern:'脾虚・水湿'},
+  ]},
+  {group:'舌苔',items:[
+    {id:'coat_thin_w',label:'薄白苔',desc:'薄い白い苔（正常・表証）',pattern:'正常または表証'},
+    {id:'coat_thick_w',label:'厚白苔',desc:'厚い白い苔',pattern:'寒湿・痰飲'},
+    {id:'coat_yellow',label:'黄苔',desc:'黄色い苔',pattern:'熱証・裏熱'},
+    {id:'coat_none',label:'無苔（鏡面舌）',desc:'苔が完全に剥離',pattern:'胃陰枯竭'},
+  ]},
+  {group:'顔面（望色）',items:[
+    {id:'face_pale',label:'蒼白・白色',desc:'顔色が白く血色に乏しい',pattern:'気虚・血虚・陽虚'},
+    {id:'face_red',label:'紅潮・赤ら顔',desc:'顔全体が赤みを帯びる',pattern:'熱証'},
+    {id:'face_cheek_red',label:'頬部潮紅',desc:'頬のみ赤い（午後に顕著）',pattern:'陰虚火旺'},
+    {id:'face_yellow',label:'萎黄',desc:'黄色みがかりつやがない',pattern:'脾虚・水湿'},
+    {id:'face_dark',label:'青黒い・くすみ',desc:'青紫〜黒ずんだ色調',pattern:'瘀血・寒凝'},
+    {id:'face_puffy',label:'顔面浮腫',desc:'顔のむくみ・はれぼったさ',pattern:'水湿内停・痰飲'},
+    {id:'face_lustless',label:'光沢がない',desc:'つやがなく憔悴した印象',pattern:'虚証全般'},
+  ]},
+];
+
+/* 四診聞診データ */
+const BUNSHIN_DATA=[
+  {group:'音声・呼吸',items:[
+    {id:'voice_loud',label:'声が大きく力強い',desc:'精気が充実している',pattern:'実証・熱証'},
+    {id:'voice_weak',label:'声が小さく弱い',desc:'気が不足している',pattern:'虚証・気虚'},
+    {id:'voice_hoarse',label:'嗄声（しわがれ声）',desc:'肺の陰が不足',pattern:'肺陰虚・風邪犯肺'},
+    {id:'breath_rough',label:'呼吸が粗く速い',desc:'実証の呼吸',pattern:'実証・熱証・痰阻'},
+    {id:'breath_shallow',label:'呼吸が浅く弱い',desc:'虚証の呼吸',pattern:'虚証・肺気虚'},
+  ]},
+  {group:'臭い',items:[
+    {id:'smell_strong',label:'体臭・口臭が強い',desc:'熱が内にこもっている',pattern:'熱証・湿熱'},
+    {id:'smell_weak',label:'臭いが少ない',desc:'寒証・虚証の傾向',pattern:'寒証・虚証'},
+  ]},
+];
+
+/* 四診問診データ（十問歌ベース） */
+const MONSHIN_DATA=[
+  {id:'Q1',t:'① 寒熱',opts:[{v:'cold',l:'寒がり・冷える',p:'寒証・陽虚'},{v:'hot',l:'暑がり・ほてる',p:'熱証・陰虚'},{v:'alt',l:'悪寒と発熱が交互',p:'少陽病'},{v:'ok',l:'特になし',p:null}]},
+  {id:'Q2',t:'② 汗',opts:[{v:'sw',l:'自汗（動くと汗）',p:'気虚・陽虚'},{v:'ns',l:'盗汗（寝汗）',p:'陰虚'},{v:'nons',l:'無汗',p:'表寒実証'},{v:'ok',l:'特になし',p:null}]},
+  {id:'Q3',t:'③ 頭身',opts:[{v:'head',l:'頭痛',p:'外感・肝陽上亢'},{v:'vert',l:'めまい',p:'血虚・肝陽・痰飲'},{v:'heavy',l:'身体が重だるい',p:'湿邪・脾虚'},{v:'ok',l:'特になし',p:null}]},
+  {id:'Q4',t:'④ 大便',opts:[{v:'con',l:'便秘（硬い）',p:'熱証・陰虚・気滞'},{v:'loose',l:'軟便・下痢',p:'脾虚・寒湿'},{v:'alt',l:'便秘と下痢を繰り返す',p:'肝脾不和'},{v:'ok',l:'特になし',p:null}]},
+  {id:'Q5',t:'⑤ 小便',opts:[{v:'freq',l:'頻尿・色が薄い',p:'腎陽虚・寒証'},{v:'scanty',l:'尿が少なく色が濃い',p:'熱証・陰虚'},{v:'noc',l:'夜間頻尿',p:'腎虚'},{v:'ok',l:'特になし',p:null}]},
+  {id:'Q6',t:'⑥ 飲食',opts:[{v:'poor',l:'食欲不振',p:'脾気虚・湿困'},{v:'thirst',l:'口が渇く',p:'熱証・陰虚'},{v:'cold_pref',l:'冷たいものを好む',p:'実熱'},{v:'warm_pref',l:'温かいものを好む',p:'寒証・陽虚'},{v:'ok',l:'特になし',p:null}]},
+  {id:'Q7',t:'⑦ 胸腹',opts:[{v:'chest',l:'胸が苦しい・つかえる',p:'気滞・痰飲'},{v:'hypo',l:'脇腹が張る',p:'肝気鬱結'},{v:'bloat',l:'お腹が張る',p:'気滞・食積'},{v:'ok',l:'特になし',p:null}]},
+  {id:'Q8',t:'⑧ 耳目',opts:[{v:'tinn',l:'耳鳴り',p:'腎虚・肝火'},{v:'eye_dry',l:'目の乾き',p:'肝血虚・陰虚'},{v:'eye_red',l:'目の充血',p:'肝火上炎'},{v:'ok',l:'特になし',p:null}]},
+  {id:'Q9',t:'⑨ 睡眠',opts:[{v:'ins',l:'入眠困難',p:'心火・肝火'},{v:'wake',l:'途中で目が覚める',p:'心脾両虚'},{v:'dream',l:'夢が多い',p:'心血虚・肝火'},{v:'over',l:'眠りすぎる',p:'脾虚湿困'},{v:'ok',l:'特になし',p:null}]},
+  {id:'Q10',t:'⑩ その他',opts:[{v:'irreg',l:'月経不順',p:'肝気鬱結・血虚'},{v:'dys',l:'月経痛が強い',p:'寒凝・血瘀'},{v:'stress',l:'ストレスが多い',p:'肝気鬱結'},{v:'chronic',l:'慢性的な疲れ',p:'気虚・腎虚'},{v:'ok',l:'特になし',p:null}]},
+];
+
+/* 四診切診（脈診）データ */
+const SETSUSHIN_DATA=[
+  {id:'pulse_float',label:'浮脈',desc:'軽く触れると感じ、強く押すと弱くなる',pattern:'表証'},
+  {id:'pulse_deep',label:'沈脈',desc:'強く押すと感じる、沈んでいる',pattern:'裏証'},
+  {id:'pulse_slow',label:'遅脈',desc:'1呼吸4拍未満',pattern:'寒証'},
+  {id:'pulse_rapid',label:'数脈',desc:'1呼吸5拍以上',pattern:'熱証'},
+  {id:'pulse_string',label:'弦脈',desc:'琴の弦を触れるような張り',pattern:'肝胆病・痰飲'},
+  {id:'pulse_slippery',label:'滑脈',desc:'珠が転がるようになめらか',pattern:'痰飲・食積・実熱'},
+  {id:'pulse_rough',label:'渋脈',desc:'渋滞して不滑',pattern:'瘀血・精血不足'},
+  {id:'pulse_thin',label:'細脈',desc:'糸のように細い',pattern:'虚証・血虚'},
+  {id:'pulse_weak',label:'虚脈',desc:'力がなく押すと消える',pattern:'虚証全般'},
+  {id:'pulse_tight',label:'緊脈',desc:'緊張・緊迫感がある',pattern:'寒証・痛証'},
+];
+
+const SHO=[
+  {id:'qi-d',n:'気虚',cat:'気・血・水',hon:['足三里(ST36)','脾兪(BL20)','気海(CV6)','百会(GV20)'],hyo:['中脘(CV12)','胃兪(BL21)','肺兪(BL13)'],cho:['太白(SP3)','三陰交(SP6)','大椎(GV14)'],pulse:{x:-2,y:0},trig:{fatigue:2.5,digestion:1.5,cold:.5,insomnia:.5},explain:'元気のもとである「気」が不足している状態です。疲れやすく、声が小さく、少し動くだけで息切れしやすい傾向があります。消化器（脾・胃）を強化して気を補うことが根本治療です。',sc:['食事は温かく消化の良いものを（お粥・蒸し料理）。冷たいもの・生ものを控えましょう','早寝早起き、過労・過剰な運動を避けること。休息が最大の補気になります','お腹・腰を常に温かく保つ。気海穴（へそ下3横指）のセルフマッサージが効果的']},
+  {id:'qi-s',n:'気滞',cat:'気・血・水',hon:['太衝(LR3)','合谷(LI4)','期門(LR14)','内関(PC6)'],hyo:['陽陵泉(GB34)','支溝(TE6)','膻中(CV17)'],cho:['膈兪(BL17)','足三里(ST36)','絶骨(GB39)'],pulse:{x:1,y:-.5},trig:{stress:2.5,headache:1.5,pain:1,anxiety:1},explain:'気の流れが詰まり、巡りが悪くなっている状態です。ストレスや感情の抑圧が主な原因で、胸や脇の張り感・ため息・気分の浮き沈みが特徴的です。',sc:['毎日30分の有酸素運動で気の流れを促しましょう','感情を溜め込まずに信頼できる人と話す機会を','深い腹式呼吸（4秒吸って8秒吐く）を朝夕10回ずつ行いましょう']},
+  {id:'qi-r',n:'気逆',cat:'気・血・水',hon:['太衝(LR3)','内関(PC6)','尺沢(LU5)','豊隆(ST40)'],hyo:['膻中(CV17)','中脘(CV12)','気海(CV6)'],cho:['天突(CV22)','足三里(ST36)','廉泉(CV23)'],pulse:{x:1,y:-1.5},trig:{headache:2,anxiety:1.5,stress:1,palpitation:1.5},explain:'気が逆流して上部に集まっている状態です。頭への気の上昇が強く、頭痛・のぼせ・動悸・咳・嘔気などが起こりやすいです。',sc:['足元を温める（足湯・靴下）。頭から気を降ろす意識が大切です','刺激物（アルコール・コーヒー・辛いもの）を控えましょう','就寝前に涌泉穴（足裏）をマッサージして気を下げましょう']},
+  {id:'bl-d',n:'血虚',cat:'気・血・水',hon:['膈兪(BL17)','血海(SP10)','三陰交(SP6)','足三里(ST36)'],hyo:['脾兪(BL20)','肝兪(BL18)','心兪(BL15)'],cho:['陰陵泉(SP9)','太谿(KI3)','絶骨(GB39)'],pulse:{x:-1.5,y:0},trig:{insomnia:2,fatigue:1.5,anxiety:1,dizzy:1.5},explain:'血液の量や質が不足している状態です。顔が青白い・めまい・動悸・手足のしびれ・爪の脆さが特徴です。造血臓器（脾・肝）を補強します。',sc:['レバー・ほうれん草・小豆・ナツメなど鉄分・造血成分を積極的に摂りましょう','過度なダイエット・無理な運動は血を消耗します','十分な睡眠（夜11時前就寝）で肝臓が血を蓄える時間を確保しましょう']},
+  {id:'bl-s',n:'瘀血',cat:'気・血・水',hon:['血海(SP10)','膈兪(BL17)','三陰交(SP6)','太衝(LR3)'],hyo:['阿是穴','次髎(BL32)','曲池(LI11)'],cho:['合谷(LI4)','委中(BL40)','外関(TE5)'],pulse:{x:1.5,y:1},trig:{pain:2.5,stiffness:1.5,menstrual:2,cold:.5},explain:'血液が滞り「血の詰まり」が生じた状態です。刺すような固定した痛み・暗紫色の舌・シミ・クスミ・月経血の塊などが典型的です。',sc:['毎日の軽い運動で血流を促しましょう','体を冷やす食事・冷たい飲み物を控えること','入浴で体全体をしっかり温め、特に下半身の血行を改善しましょう']},
+  {id:'fl-r',n:'水滞',cat:'気・血・水',hon:['陰陵泉(SP9)','水分(CV9)','脾兪(BL20)','三焦兪(BL22)'],hyo:['足三里(ST36)','豊隆(ST40)','復溜(KI7)'],cho:['天枢(ST25)','中極(CV3)','肺兪(BL13)'],pulse:{x:0,y:1.5},trig:{edema:2.5,fatigue:1.5,digestion:1,dizzy:1},explain:'体内の水分代謝が停滞し、余分な水が蓄積した状態です。むくみ・体の重だるさ・めまいが特徴です。',sc:['はと麦・小豆・きゅうりなど利水作用の食材を摂りましょう','塩分を控え、適度な運動で発汗を促しましょう','お腹・下半身の冷えを避け、常に温かく保つことが大切です']},
+  {id:'lr-qi',n:'肝気鬱結',cat:'五臓',hon:['太衝(LR3)','期門(LR14)','陽陵泉(GB34)','内関(PC6)'],hyo:['合谷(LI4)','支溝(TE6)','光明(GB37)'],cho:['三陰交(SP6)','曲泉(LR8)','太白(SP3)'],pulse:{x:1,y:-.5},trig:{stress:2.5,headache:1.5,insomnia:1,anxiety:1.5,pain:.5},explain:'ストレスや感情の抑圧が肝の疏泄を妨げた状態です。胸・脇の張り感・ため息・気分の波・消化不良が特徴です。',sc:['感情を解放する活動（軽い運動・音楽・会話）を意識的に行いましょう','太極拳・ヨガなどゆったりとした動的な運動が特に効果的です','強いプレッシャーや過度の責任感を意識的に手放す練習をしましょう']},
+  {id:'ht-f',n:'心火上炎',cat:'五臓',hon:['神門(HT7)','少府(HT8)','心兪(BL15)','中衝(PC9)'],hyo:['内関(PC6)','大陵(PC7)','百会(GV20)'],cho:['太谿(KI3)','湧泉(KI1)','行間(LR2)'],pulse:{x:1.5,y:-1},trig:{insomnia:2.5,anxiety:2,stress:1.5,palpitation:2},explain:'心（こころ）に過剰な熱が生じ、上方へ燃え上がっている状態です。強い不安感・動悸・不眠・口内炎・顔の紅潮が特徴です。',sc:['コーヒー・アルコール・辛いものなど刺激物を控えてください','静かな環境での瞑想・深呼吸が効果的です','就寝前の足湯や涌泉マッサージで頭部の熱を下げましょう']},
+  {id:'sp-qi',n:'脾気虚',cat:'五臓',hon:['脾兪(BL20)','胃兪(BL21)','足三里(ST36)','中脘(CV12)'],hyo:['天枢(ST25)','気海(CV6)','大腸兪(BL25)'],cho:['公孫(SP4)','内関(PC6)','陰陵泉(SP9)'],pulse:{x:-1.5,y:0},trig:{digestion:2.5,fatigue:2,edema:.5},explain:'消化吸収を司る脾の機能が低下した状態です。食後の眠気・軟便・手足のだるさ・疲れやすさが特徴的です。',sc:['温かく消化の良い食事（お粥・スープ・よく噛む）を中心に','冷たい飲食物・生もの・脂っこいものを控えてください','食後は少し横になる（15〜20分）と消化器系を助けます']},
+  {id:'lu-qi',n:'肺気虚',cat:'五臓',hon:['肺兪(BL13)','太淵(LU9)','足三里(ST36)','気海(CV6)'],hyo:['大椎(GV14)','定喘(EX-B1)','中府(LU1)'],cho:['膏肓(BL43)','孔最(LU6)','列欠(LU7)'],pulse:{x:-2,y:-.5},trig:{cold:2,fatigue:1.5,stiffness:.5},explain:'呼吸と免疫防衛を担う肺の気が不足した状態です。風邪をひきやすい・息切れ・声が弱い・皮膚の乾燥が特徴です。',sc:['適切な加湿で鼻・喉の乾燥を防ぎましょう','梨・百合根・白きくらげなど肺を潤す食材が効果的です','腹式呼吸の練習で肺機能を強化しましょう']},
+  {id:'ki-d',n:'腎虚',cat:'五臓',hon:['腎兪(BL23)','太谿(KI3)','命門(GV4)','志室(BL52)'],hyo:['復溜(KI7)','照海(KI6)','関元(CV4)'],cho:['委中(BL40)','大赫(KI12)','足三里(ST36)'],pulse:{x:-1.5,y:2},trig:{lumbago:2.5,fatigue:2,cold:1,dizzy:1,menstrual:1},explain:'生命エネルギーの根源である腎の力が低下した状態です。腰・膝の脱力・耳鳴り・夜間頻尿・老化促進が特徴です。',sc:['黒ごま・黒豆・海藻・くるみなど黒い食材が腎を補います','過労・強い恐怖を避けましょう','腰・下腹部を温めるカイロや腹巻きを活用しましょう']},
+  {id:'lr-ki',n:'肝腎陰虚',cat:'五臓',hon:['太谿(KI3)','三陰交(SP6)','肝兪(BL18)','腎兪(BL23)'],hyo:['太衝(LR3)','照海(KI6)','曲泉(LR8)'],cho:['湧泉(KI1)','心兪(BL15)','光明(GB37)'],pulse:{x:-1.5,y:1.5},trig:{insomnia:2,headache:1.5,anxiety:1.5,fatigue:1,dizzy:1.5},explain:'肝と腎の陰（潤す力）が同時に不足した状態です。のぼせ・夕方のほてり・寝汗・めまい・視力低下・足腰の力の低下が特徴です。',sc:['枸杞・山芋・白きくらげなど陰を補う食材を積極的に','夜更かしを絶対に避け、夜11時前に就寝する習慣を','目の酷使（PC・スマホの長時間使用）を控えてください']},
+  {id:'ki-y',n:'腎陽虚',cat:'五臓',hon:['命門(GV4)','関元(CV4)','腎兪(BL23)','気海(CV6)'],hyo:['復溜(KI7)灸','大赫(KI12)','腰陽関(GV3)'],cho:['足三里(ST36)','脾兪(BL20)','神闕(CV8)灸'],pulse:{x:-2,y:2.5},trig:{cold:2.5,lumbago:2,fatigue:1.5},explain:'体を温める陽エネルギー（腎陽）が不足した状態です。全身の強い冷え・夜間頻尿・下痢・性欲減退が特徴です。',sc:['腰・下腹部を常に温めましょう（カイロ・腹巻きが有効）','ショウガ・シナモン・羊肉など体を温める食材を','激しい運動より気功・太極拳などの温めを伴う運動が適しています']},
+  {id:'dh',n:'湿熱',cat:'邪気・混合',hon:['曲池(LI11)','陰陵泉(SP9)','内庭(ST44)','豊隆(ST40)'],hyo:['中脘(CV12)','天枢(ST25)','大腸兪(BL25)'],cho:['脾兪(BL20)','三焦兪(BL22)','合谷(LI4)'],pulse:{x:1.5,y:-.5},trig:{digestion:2,edema:1,pain:1},explain:'体内に湿（水分の停滞）と熱が同時に存在する状態です。皮膚の炎症・湿疹・口臭・体の重だるさが特徴です。',sc:['油っこい食事・甘いもの・アルコールを控えてください','適度な運動で発汗し、湿を排出しましょう','緑豆・はと麦・冬瓜など清熱利湿の食材が効果的です']},
+  {id:'wc',n:'風寒',cat:'邪気・混合',hon:['風門(BL12)','肺兪(BL13)','合谷(LI4)','列欠(LU7)'],hyo:['外関(TE5)','大椎(GV14)','風池(GB20)'],cho:['迎香(LI20)','太陽(EX-HN5)','曲池(LI11)'],pulse:{x:0,y:-2},trig:{stiffness:2.5,cold:2,headache:1},explain:'風と寒の邪気が体表に侵入した急性期の状態です。悪寒・首肩の強張り・水様の鼻水が典型的です。',sc:['温かくして安静にし、十分な睡眠を取りましょう','ショウガ湯など温める飲み物が効果的です','入浴や足湯で軽く発汗させ、邪気を追い出しましょう']},
+  {id:'pd',n:'痰湿',cat:'邪気・混合',hon:['豊隆(ST40)','中脘(CV12)','脾兪(BL20)','足三里(ST36)'],hyo:['陰陵泉(SP9)','天枢(ST25)','内関(PC6)'],cho:['肺兪(BL13)','解谿(ST41)','公孫(SP4)'],pulse:{x:.5,y:1},trig:{fatigue:2,edema:2,digestion:1.5,dizzy:1},explain:'粘液性の老廃物（痰）が体内に蓄積した状態です。体が重い・頭がぼんやり・むくみやすいのが特徴です。',sc:['脂肪分・糖分の多い食事を控え、あっさりした食事を心がけましょう','早起きして体を動かす習慣が痰を取り除くのに効果的です','大根・生姜・みかんの皮などが痰を溶かす作用があります']},
+  {id:'ly',n:'肝陽上亢',cat:'邪気・混合',hon:['太衝(LR3)','陽陵泉(GB34)','太谿(KI3)','行間(LR2)'],hyo:['風池(GB20)','百会(GV20)','太陽(EX-HN5)'],cho:['肝兪(BL18)','腎兪(BL23)','三陰交(SP6)'],pulse:{x:2,y:-1},trig:{headache:2.5,stress:2,anxiety:1.5,dizzy:1.5},explain:'肝の陰が不足して陽が上昇する状態です。頭痛・めまい・高血圧・顔の紅潮・怒りやすさが特徴です。',sc:['強い怒りやストレスを避け、感情を穏やかに保つ練習を','辛いもの・アルコールは特に避けてください','セロリ・菊花茶・ミントなど肝を鎮める食材が効果的です']},
+  {id:'hs',n:'心脾両虚',cat:'邪気・混合',hon:['心兪(BL15)','脾兪(BL20)','神門(HT7)','足三里(ST36)'],hyo:['三陰交(SP6)','内関(PC6)','気海(CV6)'],cho:['太白(SP3)','隠白(SP1)','志室(BL52)'],pulse:{x:-1.5,y:.5},trig:{insomnia:2.5,fatigue:2,anxiety:2,digestion:1,palpitation:1.5},explain:'考えすぎや過労で心と消化器が同時に疲弊した状態です。不眠・動悸・忘れっぽさ・食欲不振・疲れやすさが重なります。',sc:['考え事を持ち込まず、食事中は食べることだけに集中しましょう','週に最低1日は完全な休養日を設けてください','山芋・蜂蜜・なつめなど気を補う食材を積極的に摂りましょう']},
+  {id:'sdm',n:'脾虚生湿',cat:'邪気・混合',hon:['脾兪(BL20)','陰陵泉(SP9)','足三里(ST36)','水分(CV9)'],hyo:['天枢(ST25)','中脘(CV12)','公孫(SP4)'],cho:['豊隆(ST40)','三陰交(SP6)','胃兪(BL21)'],pulse:{x:-1,y:1.5},trig:{edema:2.5,digestion:2,fatigue:1.5},explain:'脾の機能低下で水分代謝が悪化し、湿が生まれた状態です。むくみ・軟便・食欲不振・体のだるさが特徴です。',sc:['胃腸を疲れさせる生もの・冷たい飲食物・食べ過ぎを避けましょう','毎食後に軽い腹部マッサージ（時計回り）が消化を助けます','はと麦・小豆のお粥は脾を補い湿を取る効果があります']},
+  {id:'yf',n:'陰虚火旺',cat:'邪気・混合',hon:['太谿(KI3)','照海(KI6)','神門(HT7)','心兪(BL15)'],hyo:['湧泉(KI1)','大陵(PC7)','然谷(KI2)'],cho:['三陰交(SP6)','復溜(KI7)','内関(PC6)'],pulse:{x:-1,y:1.5},trig:{insomnia:2.5,anxiety:2,fatigue:1.5,cold:.5},explain:'腎陰の不足から虚の熱が生じた状態です。夕方以降のほてり・寝汗・口の渇き・不眠・焦燥感が特徴です。',sc:['夜更かしを絶対に避け、夜11時前に就寝しましょう','豚肉・卵・豆腐・ゴマ・クコの実など陰を補う食材を','ホットヨガや激しい運動は陰を消耗するので控えてください']},
+];
+
+const KINKI={'神闕':{type:'needle_forbidden',label:'刺鍼禁忌',msg:'神闕（CV8）は刺鍼禁忌。灸専用として施術してください'},'乳中':{type:'absolute_forbidden',label:'絶対禁忌',msg:'乳中（ST17）は絶対禁忌穴です'},'球後':{type:'depth_caution',label:'深刺注意',msg:'球後：眼球後方のため深刺危険'}};
+const PREG_KINKI=['合谷','三陰交','大赫'];
+const POS_MAP={head:['百会','太陽','風池','印堂','迎香','天突','廉泉'],trunk:['期門','中脘','気海','関元','水分','天枢','神闕','中極','膻中','中府'],back:['肺兪','心兪','膈兪','肝兪','脾兪','胃兪','腎兪','大腸兪','三焦兪','志室','膏肓','命門','腰陽関','大椎','風門','次髎','定喘'],arm:['曲池','合谷','内関','外関','神門','少府','孔最','列欠','支溝','中衝','大陵','尺沢','太淵'],leg:['足三里','三陰交','太衝','陰陵泉','陽陵泉','太谿','湧泉','血海','公孫','太白','照海','復溜','委中','光明','豊隆','大赫','行間','然谷','隠白','曲泉','内庭','解谿']};
+const POS_ORDER={head:0,trunk:1,back:2,arm:3,leg:4};
+const POS_JA={head:'頭頸部',trunk:'胸腹部',back:'背腰部',arm:'上肢',leg:'下肢'};
+
+/* ══════════════════════════════════════════════════════════
+   KARUTE SYSTEM
+══════════════════════════════════════════════════════════ */
+async function loadKarutes(){
+  const ids=await getKaruteIndex();const arr=[];
+  for(const id of ids){const v=await dbGet('karute:'+id);if(v) arr.push(v);}
+  arr.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));S.karutes=arr;
+}
+async function saveKarute(k){
+  k.updatedAt=Date.now();const ok=await dbSet('karute:'+k.id,k);
+  const ids=await getKaruteIndex();if(!ids.includes(k.id)){ids.push(k.id);await setKaruteIndex(ids);}
+  return ok;
+}
+async function deleteKarute(id){
+  await dbDel('karute:'+id);const ids=await getKaruteIndex();await setKaruteIndex(ids.filter(x=>x!==id));
+  const sessIds=await getSessIndex(id);for(const sid of sessIds) await dbDel('sess:'+id+':'+sid);await dbDel('__sess_index__:'+id);
+}
+async function loadSessions(karuteId){
+  const ids=await getSessIndex(karuteId);const arr=[];
+  for(const id of ids){const v=await dbGet('sess:'+karuteId+':'+id);if(v) arr.push(v);}
+  arr.sort((a,b)=>(b.date||0)-(a.date||0));return arr;
+}
+async function saveSession(sess){
+  const ok=await dbSet('sess:'+sess.karuteId+':'+sess.id,sess);
+  const ids=await getSessIndex(sess.karuteId);if(!ids.includes(sess.id)){ids.push(sess.id);await setSessIndex(sess.karuteId,ids);}
+  return ok;
+}
+async function deleteSession(sess){
+  await dbDel('sess:'+sess.karuteId+':'+sess.id);
+  const ids=await getSessIndex(sess.karuteId);await setSessIndex(sess.karuteId,ids.filter(x=>x!==sess.id));
+}
+
+/* ══════════════════════════════════════════════════════════
+   S0 VIEW MANAGEMENT
+══════════════════════════════════════════════════════════ */
+function s0Show(mode){
+  S.s0mode=mode;
+  document.getElementById('v-klist').style.display=mode==='klist'?'block':'none';
+  document.getElementById('v-kedit').style.display=mode==='kedit'?'block':'none';
+  document.getElementById('v-kdetail').style.display=mode==='kdetail'?'block':'none';
+  document.getElementById('v-sdetail').style.display=mode==='sdetail'?'block':'none';
+  const bb=document.getElementById('btn-back');const bn=document.getElementById('btn-next');
+  if(mode==='klist'){bb.style.display='none';bn.style.display='none';document.getElementById('btn-hdr-action').textContent='＋';}
+  else if(mode==='kedit'){bb.style.display='none';bn.style.display='flex';bn.textContent=S.editingKarute?'カルテを更新':'カルテ作成 →';bn.disabled=false;bn.className='btn btn-p';}
+  else if(mode==='kdetail'){bb.style.display='none';bn.style.display='flex';bn.textContent='＋ 新規施術を開始 →';bn.disabled=false;bn.className='btn btn-g';}
+  else{bb.style.display='none';bn.style.display='none';}
+}
+
+async function showKList(){
+  await loadKarutes();renderKList(S.karutes,'');s0Show('klist');
+}
+function renderKList(list,q){
+  const cont=document.getElementById('karute-list');
+  document.getElementById('karute-count').textContent=`${S.karutes.length}件`;
+  if(!list.length){const msg=q?`「${esc(q)}」に一致する患者が見つかりません`:'カルテがありません。＋ボタンで新規作成してください';cont.innerHTML=`<div class="empty-state"><div class="empty-icon">${q?'🔍':'📋'}</div><div class="empty-text">${msg}</div></div>`;return;}
+  cont.innerHTML=list.map(k=>{const initials=k.name?k.name.charAt(0):'?';const sexLabel={m:'男性',f:'女性',o:'その他'}[k.sex]||'';const ccLabel=(k.cc||[]).slice(0,2).join('・');
+    return `<div class="karute-card" onclick="openKaruteDetail('${k.id}')">
+      <div class="karute-avatar">${esc(initials)}</div>
+      <div class="karute-info"><div class="karute-name">${esc(k.name)}</div><div class="karute-meta">${k.age?k.age+'歳':''}${sexLabel?' · '+sexLabel:''}${ccLabel?' · '+ccLabel:''}</div></div>
+      <div class="karute-badge"><div class="session-count" id="sc-${k.id}">—</div><div class="last-date">${k.updatedAt?fmtDate(k.updatedAt):''}</div></div></div>`;
+  }).join('');
+  list.forEach(async k=>{const skeys=await dbList('sess:'+k.id+':');const el=document.getElementById('sc-'+k.id);if(el) el.textContent=skeys.length?`${skeys.length}回施術`:'未施術';});
+}
+
+async function openKaruteDetail(id){
+  const k=S.karutes.find(x=>x.id===id);if(!k) return;
+  S.activeKarute=k;S.activeSessions=await loadSessions(id);renderKDetail();s0Show('kdetail');
+}
+function renderKDetail(){
+  const k=S.activeKarute;const sexLabel={m:'男性',f:'女性',o:'その他'}[k.sex]||'';
+  const ccLabel=(k.cc||[]).join('・');
+  document.getElementById('kd-hero').innerHTML=`
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+      <div class="karute-avatar" style="width:48px;height:48px;font-size:20px">${esc(k.name.charAt(0))}</div>
+      <div><div class="karute-hero-name">${esc(k.name)}</div><div class="karute-hero-meta">${k.age?k.age+'歳':''}${sexLabel?' · '+sexLabel:''}${k.preg?' · 妊娠中':''}</div></div>
+    </div>
+    ${ccLabel?`<div style="margin-bottom:8px"><div class="flabel">主訴</div><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px">${(k.cc||[]).map(c=>`<span class="pt-chip">${esc(c)}</span>`).join('')}</div></div>`:''}
+    ${k.note?`<div><div class="flabel">特記事項</div><div style="font-size:12px;color:var(--w2);margin-top:3px;line-height:1.6">${esc(k.note)}</div></div>`:''}`;
+  document.getElementById('session-count-lbl').textContent=`（${S.activeSessions.length}件）`;
+  const sl=document.getElementById('session-list');
+  if(!S.activeSessions.length){sl.innerHTML=`<div class="empty-state" style="padding:24px 0"><div class="empty-icon">📝</div><div class="empty-text">施術録はまだありません</div></div>`;return;}
+  sl.innerHTML=S.activeSessions.map(sess=>{
+    const catColor={'気・血・水':'var(--c)','五臓':'var(--g)','邪気・混合':'var(--t)'}[sess.shocat]||'var(--w3)';
+    const vasDiff=sess.vasBefore!=null&&sess.vasAfter!=null?sess.vasBefore-sess.vasAfter:null;
+    return `<div class="session-item" onclick="openSessionDetail('${sess.id}')">
+      <div class="session-date">${fmtDateTime(sess.date)}</div>
+      <div class="row" style="align-items:center;gap:8px">
+        <div class="session-sho" style="color:${catColor}">${sess.shoname||'—'}</div>
+        <div class="fi"></div>
+        ${vasDiff!=null?`<div class="vas-pill"><span style="color:var(--w3)">${sess.vasBefore}</span><span class="vas-arrow">→</span><span style="color:var(--t)">${sess.vasAfter}</span>${vasDiff>0?`<span style="font-size:9px;color:var(--t)">▼${vasDiff}</span>`:''}</div>`:''}
+      </div>
+      <div class="session-meta">${sess.usedPts?sess.usedPts.length+'穴施術':''}${sess.memo?' · '+esc(sess.memo.slice(0,20))+(sess.memo.length>20?'…':''):''}</div>
+    </div>`;
+  }).join('');
+}
+function openSessionDetail(sessId){
+  const sess=S.activeSessions.find(s=>s.id===sessId);if(!sess) return;
+  S.viewingSession=sess;renderSessionDetail(sess);s0Show('sdetail');
+}
+function renderSessionDetail(sess){
+  const catColor={'気・血・水':'var(--c)','五臓':'var(--g)','邪気・混合':'var(--t)'}[sess.shocat]||'var(--w3)';
+  const sho=SHO.find(s=>s.id===sess.shoId);
+  const vasDiff=sess.vasBefore!=null&&sess.vasAfter!=null?sess.vasBefore-sess.vasAfter:null;
+  const cont=document.getElementById('sd-content');
+  cont.innerHTML=`
+    <div class="session-detail-header">
+      <div class="sd-date">${fmtDateTime(sess.date)}</div>
+      <div class="sd-sho" style="color:${catColor}">${sess.shoname}</div>
+      <div class="sd-meta">${sess.shocat} ${vasDiff!=null?`· VAS ${sess.vasBefore} → ${sess.vasAfter}（${vasDiff>=0?'-':'+'}${Math.abs(vasDiff)}）`:''}</div>
+    </div>
+    ${vasDiff!=null?`<div class="slabel">VAS 変化</div><div class="card">
+      <div class="vas-row2"><div class="vas-lbl">施術前</div><div class="vas-track fi"><div class="vas-before" style="width:${sess.vasBefore*10}%"></div></div><div class="vas-num">${sess.vasBefore}</div></div>
+      <div class="vas-row2"><div class="vas-lbl" style="color:var(--t)">施術後</div><div class="vas-track fi"><div class="vas-after" style="width:${sess.vasAfter*10}%"></div></div><div class="vas-num" style="color:var(--t)">${sess.vasAfter}</div></div>
+    </div>`:''}
+    <div class="slabel">使用経穴（${(sess.usedPts||[]).length}穴）</div>
+    <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px">
+      ${(sess.usedPts||[]).map(p=>{const cls=p.layer==='hon'?'bc':p.layer==='hyo'?'bg':'bt';return `<span class="badge ${cls}">${p.name}</span>`;}).join('')}
+    </div>
+    ${sess.aiShoken?`<div class="slabel">AI初見（望診）</div><div class="card" style="font-size:11px;color:var(--w2);line-height:1.7">AI提案 ${(sess.aiShoken.suggested||[]).length}件 → 確定 ${(sess.aiShoken.final||[]).length}件（追加${(sess.aiShoken.added||[]).length}・除外${(sess.aiShoken.removed||[]).length}）${sess.aiShoken.confirmed?'<span style="color:var(--t)"> ・施術者確認済み</span>':''}</div>`:''}
+    ${sess.memo?`<div class="slabel">施術メモ</div><div class="pres-card" style="border-left-color:var(--c)"><div class="pres-card-b">${esc(sess.memo)}</div></div>`:''}
+    ${sho?`<div class="slabel">セルフケア（当時）</div>${sho.sc.map((s,i)=>`<div class="sc-item"><div class="sc-icon">${['🌿','💧','☀️'][i]||'▸'}</div><div class="sc-text">${s}</div></div>`).join('')}`:''}
+    <div style="height:20px"></div>`;
+}
+
+/* ══════════════════════════════════════════════════════════
+   KARUTE EDIT
+══════════════════════════════════════════════════════════ */
+function showNewKarute(){
+  S.editingKarute=false;S.activeKarute=null;
+  document.getElementById('pt-name').value='';document.getElementById('pt-age').value='';
+  document.getElementById('pt-sex').value='m';document.getElementById('pt-preg').value='0';
+  document.getElementById('pt-note').value='';document.getElementById('vas-b').value=5;document.getElementById('vas-bv').textContent='5';
+  S.patient={name:'',age:'',sex:'m',preg:false,cc:[],note:'',vasBefore:5};
+  document.querySelectorAll('#cc-chips .chip').forEach(c=>c.classList.remove('on'));
+  document.getElementById('kedit-title').textContent='新規カルテ作成';s0Show('kedit');
+}
+function showEditKarute(k){
+  S.editingKarute=true;S.patient={name:k.name,age:k.age,sex:k.sex,preg:k.preg,cc:[...(k.cc||[])],note:k.note||'',vasBefore:k.vasBefore||5};
+  document.getElementById('pt-name').value=k.name;document.getElementById('pt-age').value=k.age||'';
+  document.getElementById('pt-sex').value=k.sex||'m';document.getElementById('pt-preg').value=k.preg?'1':'0';
+  document.getElementById('pt-note').value=k.note||'';document.getElementById('vas-b').value=k.vasBefore||5;document.getElementById('vas-bv').textContent=k.vasBefore||5;
+  document.querySelectorAll('#cc-chips .chip').forEach(c=>c.classList.toggle('on',(k.cc||[]).includes(c.dataset.v)));
+  document.getElementById('kedit-title').textContent='カルテ編集';s0Show('kedit');
+}
+async function saveKaruteForm(){
+  const name=document.getElementById('pt-name').value.trim();if(!name){toast('患者名を入力してください');return;}
+  const now=Date.now();
+  const k={id:S.editingKarute&&S.activeKarute?S.activeKarute.id:uid(),name,age:document.getElementById('pt-age').value,sex:document.getElementById('pt-sex').value,preg:document.getElementById('pt-preg').value==='1',cc:[...S.patient.cc],note:document.getElementById('pt-note').value,vasBefore:S.patient.vasBefore,createdAt:S.editingKarute&&S.activeKarute?S.activeKarute.createdAt:now,updatedAt:now};
+  const ok=await saveKarute(k);S.activeKarute=k;S.patient={...k};
+  const idx=S.karutes.findIndex(x=>x.id===k.id);if(idx>=0) S.karutes[idx]=k;else S.karutes.unshift(k);
+  toast(ok?(S.editingKarute?'カルテを更新しました':'カルテを作成しました'):'⚠ 保存に失敗しました。ブラウザの設定をご確認ください');
+  S.activeSessions=await loadSessions(k.id);renderKDetail();s0Show('kdetail');
+}
+
+/* ══════════════════════════════════════════════════════════
+   START SESSION
+══════════════════════════════════════════════════════════ */
+function startSession(){
+  if(!S.activeKarute){toast('カルテを選択してください');return;}
+  const k=S.activeKarute;
+  S.patient={name:k.name,age:k.age,sex:k.sex,preg:k.preg,cc:[...(k.cc||[])],note:k.note||'',vasBefore:k.vasBefore||5};
+  S.sessionId=uid();
+  S.pulse={'L寸':{x:0,y:0,types:[]},'R寸':{x:0,y:0,types:[]},'L関':{x:0,y:0,types:[]},'R関':{x:0,y:0,types:[]},'L尺':{x:0,y:0,types:[]},'R尺':{x:0,y:0,types:[]}};
+  S.jm={};S.shinData={};S.captured={face:false,tongue:false};S.images={face:null,tongue:null};S.aiShoken=null;S.results=[];S.confirmed=null;S.treatment={points:[],layer:'hon'};S.vasAfter=3;
+  S.s1sub='capture';S.shinTab='bo';S.expandedPt=null;
+  goPhase(1);
+}
+
+/* ══════════════════════════════════════════════════════════
+   SAVE SESSION RECORD
+══════════════════════════════════════════════════════════ */
+async function saveSessionRecord(){
+  if(!S.activeKarute||!S.confirmed) return;
+  const pts=S.treatment.points.filter(p=>!p.skipped);
+  const memo=document.getElementById('session-memo').value;
+  const d=aiDiff();
+  const sess={id:S.sessionId||uid(),karuteId:S.activeKarute.id,date:Date.now(),shoId:S.confirmed.id,shoname:S.confirmed.n,shocat:S.confirmed.cat,vasBefore:S.patient.vasBefore,vasAfter:S.vasAfter,usedPts:pts.map(p=>({name:p.name,layer:p.layer})),pulse:JSON.parse(JSON.stringify(S.pulse)),shinData:{...S.shinData},jm:{...S.jm},memo,
+    aiShoken:S.aiShoken?{suggested:d.suggested,final:d.final,added:d.added,removed:d.removed,confirmed:S.aiShoken.confirmed,note:S.aiShoken.note,createdAt:S.aiShoken.createdAt}:null};
+  const ok=await saveSession(sess);S.activeKarute.updatedAt=Date.now();await saveKarute(S.activeKarute);
+  toast(ok?'✓ 施術録を保存しました':'⚠ 施術録の保存に失敗しました');return ok?sess:null;
+}
+
+/* ══════════════════════════════════════════════════════════
+   AI SCORING ENGINE（四診データを統合）
+══════════════════════════════════════════════════════════ */
+function calcScores(){
+  const score={};SHO.forEach(s=>score[s.id]=0);
+  // 主訴からのスコア
+  S.patient.cc.forEach(cc=>SHO.forEach(s=>{if(s.trig[cc]) score[s.id]+=s.trig[cc];}));
+  // 問診（十問統合）
+  const jm=S.jm;const add=(ids,v)=>ids.forEach(id=>{score[id]=(score[id]||0)+v;});
+  if(['diff','wake','unref'].includes(jm.Q1)) add(['ht-f','hs','yf','bl-d','lr-ki'],.8);
+  if(['poor','bloat'].includes(jm.Q2)) add(['sp-qi','sdm','qi-d','pd'],.9);
+  if(jm.Q3==='cold') add(['ht-f','yf','dh'],.7);if(jm.Q4==='con') add(['qi-s','lr-qi','bl-s'],.6);
+  if(['loose','dia'].includes(jm.Q4)) add(['sp-qi','ki-y','sdm'],.8);
+  if(jm.Q5==='cold') add(['ki-y','lu-qi','qi-d','bl-s'],1);if(jm.Q5==='hot') add(['ht-f','yf','dh','ly'],.9);if(jm.Q5==='ns') add(['yf','lr-ki','ht-f'],1);
+  const fw={mild:.4,mod:.8,sev:1.5};if(jm.Q6&&fw[jm.Q6]) add(['qi-d','sp-qi','bl-d','ki-d','ki-y','hs'],fw[jm.Q6]);
+  if(jm.Q7==='sharp') add(['bl-s','qi-s'],1);if(jm.Q7==='dull') add(['qi-d','sp-qi','pd'],.6);
+  if(jm.Q8==='irr') add(['lr-qi','qi-r','ly'],1);if(jm.Q8==='anx') add(['ht-f','yf','lr-ki','hs'],.9);
+  if(['tinn','vert'].includes(jm.Q9)) add(['ki-d','lr-ki','ly','fl-r'],.7);
+  if(['irreg','dysmen','heavy','light'].includes(jm.Q10)) add(['bl-s','lr-qi','ki-d','bl-d'],.8);
+
+  // 四診データからのスコア統合
+  const shinPatterns=Object.values(S.shinData).filter(Boolean);
+  const patternMap={
+    '気虚・血虚・陽虚':{'qi-d':1.5,'bl-d':1.5,'ki-y':1},
+    '熱証':{'ht-f':1.5,'dh':1,'ly':1},
+    '陰虚火旺':{'yf':2,'lr-ki':1.5},
+    '瘀血・寒凝':{'bl-s':2,'ki-y':1},
+    '水湿内停・痰飲':{'fl-r':2,'pd':1.5,'sdm':1},
+    '気血両虚・陰虚':{'bl-d':1,'yf':1,'qi-d':.8},
+    '脾虚・水湿':{'sp-qi':2,'sdm':1.5,'qi-d':.8},
+    '寒湿・痰飲':{'pd':1.5,'ki-y':1,'sdm':1},
+    '虚証全般':{'qi-d':1,'bl-d':1,'ki-d':1},
+    '実証・熱証':{'ht-f':1,'dh':1,'qi-s':.8},
+    '虚証・気虚':{'qi-d':2,'sp-qi':1.5,'lu-qi':1},
+    '肺陰虚・風邪犯肺':{'lu-qi':2,'wc':1},
+    '熱証・湿熱':{'dh':2,'ht-f':1},
+    '表証':{'wc':2},
+    '裏証':{'qi-d':.5,'bl-d':.5,'ki-d':.5},
+    '寒証':{'ki-y':2,'wc':1.5,'qi-d':1},
+    '熱証・陰虚':{'yf':1.5,'ht-f':1,'dh':.8},
+    '少陽病':{'lr-qi':1.5,'qi-s':1},
+    '気虚・陽虚':{'qi-d':2,'ki-y':1.5},
+    '陰虚':{'yf':2,'lr-ki':1.5,'bl-d':1},
+    '寒実証':{'wc':2,'ki-y':1},
+    '肝陽上亢':{'ly':2,'lr-ki':1.5},
+    '腎虚・肝火':{'ki-d':1.5,'ly':1.5},
+    '肝血虚・陰虚':{'bl-d':1.5,'lr-ki':1},
+    '肝火上炎':{'ly':2,'lr-qi':1.5},
+    '心火・肝火':{'ht-f':2,'ly':1.5},
+    '心脾両虚':{'hs':2,'sp-qi':1},
+    '心血虚・肝火':{'bl-d':1.5,'ly':1,'ht-f':1},
+    '脾虚湿困':{'sp-qi':2,'sdm':1.5},
+    '肝気鬱結・血虚':{'lr-qi':1.5,'bl-d':1.5},
+    '寒凝・血瘀':{'bl-s':2,'ki-y':1.5},
+    '肝気鬱結':{'lr-qi':2,'qi-s':1.5},
+    '気虚・腎虚':{'qi-d':1.5,'ki-d':1.5},
+    '痰飲・食積・実熱':{'pd':2,'dh':1.5},
+    '瘀血・精血不足':{'bl-s':2,'bl-d':1.5},
+    '胃陰枯竭':{'yf':1.5,'ki-d':1},
+    '正常または表証':{'wc':.5},
+    '腎陽虚・寒証':{'ki-y':2},
+    '脾気虚・湿困':{'sp-qi':2,'sdm':1.5},
+    '気滞・痰飲':{'qi-s':1.5,'pd':1.5},
+    '湿邪・脾虚':{'sp-qi':1.5,'sdm':1.5,'fl-r':1},
+  };
+  shinPatterns.forEach(patStr=>{
+    const parts=patStr.split(/[・\/]/);
+    parts.forEach(pt=>{
+      const trimmed=pt.trim();
+      // 直接マッチ
+      if(patternMap[patStr]){Object.entries(patternMap[patStr]).forEach(([id,v])=>{score[id]=(score[id]||0)+v*0.8;});}
+      if(patternMap[trimmed]){Object.entries(patternMap[trimmed]).forEach(([id,v])=>{score[id]=(score[id]||0)+v*0.6;});}
+    });
+  });
+
+  // 脈診（切診）スコア統合
+  const ps=S.pulse;
+  const avgX=Object.values(ps).reduce((a,b)=>a+b.x,0)/6;
+  const avgY=Object.values(ps).reduce((a,b)=>a+b.y,0)/6;
+  const allTypes=[...new Set(Object.values(ps).flatMap(s=>s.types))];
+  if(avgX<-1.5) add(['qi-d','bl-d','ki-d','lu-qi','sp-qi','ki-y','yf','lr-ki','hs'],1.2);
+  if(avgX>1.5) add(['qi-s','bl-s','dh','pd','ly','wc','lr-qi','ht-f','qi-r'],1.2);
+  if(avgY>1.5) add(['ki-d','ki-y','bl-d','yf','sdm','pd'],.9);
+  if(avgY<-1.5) add(['wc','ly','qi-r','ht-f'],.9);
+  const tb={'弦脈':[['lr-qi',2],['ly',1.5],['qi-s',1]],'細脈':[['bl-d',1.5],['yf',1.2],['lr-ki',1.2],['hs',1]],'数脈':[['ht-f',2],['yf',1.5],['dh',1]],'遅脈':[['ki-y',2],['qi-d',1],['wc',.8]],'滑脈':[['pd',2],['sdm',1.5],['dh',1],['fl-r',1]],'虚脈':[['qi-d',2],['bl-d',1.5],['sp-qi',1]],'沈脈':[['ki-d',1.5],['ki-y',1.5],['qi-s',1]],'浮脈':[['wc',2],['ly',.8]],'渋脈':[['bl-s',2],['lr-ki',1]],'濡脈':[['sdm',1.5],['fl-r',1.2],['pd',1]]};
+  allTypes.forEach(t=>{if(tb[t]) tb[t].forEach(([id,v])=>{score[id]=(score[id]||0)+v;});});
+
+  // 切診（setsu）の選択データも統合
+  const setsuPatterns=Object.entries(S.shinData).filter(([k])=>k.startsWith('pulse_')).map(([,v])=>v);
+  const setsuMap={'表証':{'wc':2},'裏証':{'ki-d':.5,'bl-d':.5},'寒証':{'ki-y':2,'wc':1},'熱証':{'ht-f':1.5,'dh':1},'肝胆病・痰飲':{'lr-qi':2,'pd':1.5},'痰飲・食積・実熱':{'pd':2,'dh':1},'瘀血・精血不足':{'bl-s':2,'bl-d':1},'虚証全般':{'qi-d':2,'bl-d':1.5,'ki-d':1},'虚証・血虚':{'bl-d':2,'lr-ki':1},'寒証・痛証':{'ki-y':2,'wc':1.5}};
+  setsuPatterns.forEach(p=>{if(setsuMap[p]) Object.entries(setsuMap[p]).forEach(([id,v])=>score[id]=(score[id]||0)+v*0.9);});
+
+  SHO.forEach(s=>{if(!s.pulse) return;const dx=Math.abs(avgX-s.pulse.x),dy=Math.abs(avgY-s.pulse.y);score[s.id]+=1/(1+dx*.3+dy*.2)*2;});
+  const total=Object.values(score).reduce((a,b)=>a+b,0)||1;
+  return SHO.map(s=>({...s,score:Math.round((score[s.id]/total)*100)})).sort((a,b)=>b.score-a.score).slice(0,5);
+}
+
+/* 八綱自動判定 */
+function calcHakko(results){
+  const top=results[0];if(!top) return null;
+  const patterns=results.map(r=>r.n).join('');
+  const shinPatterns=Object.values(S.shinData).filter(Boolean).join('');
+  const allText=patterns+shinPatterns;
+  const hasHeat=allText.includes('熱')||allText.includes('火')||allText.includes('炎');
+  const hasCold=allText.includes('寒')||allText.includes('虚陽');
+  const hasXu=patterns.includes('虚');
+  const hasShih=patterns.includes('実')||allText.includes('実証');
+  const hasYin=patterns.includes('陰虚')||allText.includes('陰虚');
+  const avgX=Object.values(S.pulse).reduce((a,b)=>a+b.x,0)/6;
+  const setsuPatterns=Object.values(S.shinData).filter(Boolean).join();
+  const isHyo=setsuPatterns.includes('表証');
+  return {
+    hyori:isHyo?{val:'表証',col:'#60a5fa'}:{val:'裏証',col:'var(--w3)'},
+    kannetsu:hasHeat&&!hasCold?{val:'熱証',col:'var(--r)'}:hasCold?{val:'寒証',col:'var(--c)'}:{val:'寒熱混在',col:'var(--w3)'},
+    kyojitsu:(hasXu&&!hasShih)||avgX<-1?{val:'虚証',col:'var(--t)'}:!hasXu&&avgX>1?{val:'実証',col:'var(--g)'}:{val:'虚実混在',col:'var(--w3)'},
+    inyou:(()=>{const yang=(hasHeat?1:0)+(hasShih?1:0)+(isHyo?1:0);const yin=(hasCold?1:0)+(hasXu?1:0);return yang>yin?{val:'陽証',col:'var(--g)'}:yin>yang?{val:'陰証',col:'var(--p)'}:{val:'陰陽錯雑',col:'var(--w3)'};})(),
+  };
+}
+
+function genAcupoints(sho){
+  const preg=S.patient.preg;const pts=[];
+  const addLayer=(arr,layer)=>{
+    arr.forEach(raw=>{
+      const isGyu=raw.includes('灸');const name=raw.replace('灸','').split('(')[0].trim();const code=raw.match(/\(([^)]+)\)/)?.[1]||'';const fullCode=raw.includes('灸')?code+'灸':code;
+      let flags=[];for(const [kn,kd] of Object.entries(KINKI)){if(name.includes(kn)) flags.push(kd);}
+      if(preg&&PREG_KINKI.some(k=>name.includes(k))) flags.push({type:'preg_kinki',label:'妊婦禁忌',msg:`${name}は妊婦禁忌穴です`});
+      if(flags.some(f=>f.type==='absolute_forbidden')) return;
+      const avgX=(S.pulse['L寸'].x+S.pulse['L関'].x+S.pulse['L尺'].x+S.pulse['R寸'].x+S.pulse['R関'].x+S.pulse['R尺'].x)/6;
+      let tech='neutral';
+      if(layer==='hon'){if(avgX<-.8) tech='tonify';else if(avgX>.8) tech='sedate';}
+      if(isGyu||flags.some(f=>f.type==='needle_forbidden')) tech='moxa';
+      const pos=Object.entries(POS_MAP).find(([,v])=>v.some(p=>name.includes(p)))?.[0]||'leg';
+      pts.push({name,code:fullCode,layer,tech,pos,posOrder:POS_ORDER[pos]??4,flags,done:false,skipped:false});
+    });
+  };
+  addLayer(sho.hon,'hon');addLayer(sho.hyo,'hyo');addLayer(sho.cho,'cho');
+  pts.sort((a,b)=>a.posOrder-b.posOrder);return pts;
+}
+
+/* ══════════════════════════════════════════════════════════
+   四診タブ描画
+══════════════════════════════════════════════════════════ */
+window.setShinTab=function(tab){
+  S.shinTab=tab;
+  document.querySelectorAll('.shin-tab').forEach(b=>b.classList.toggle('active',b.dataset.st===tab));
+  renderShinBody();
+};
+
+function renderShinBody(){
+  const body=document.getElementById('shin-body');body.innerHTML='';
+  const selCount=Object.keys(S.shinData).length;
+  document.getElementById('shin-sel-count').textContent=`${selCount}項目`;
+  document.getElementById('shin-prog').style.width=`${Math.min(100,selCount*4)}%`;
+
+  if(S.shinTab==='bo'){
+    if(S.aiShoken){
+      const d=aiDiff();const nEdit=d.added.length+d.removed.length;
+      const status=S.aiShoken.confirmed?'<span style="color:var(--t)">✓ 施術者確認済み</span>':nEdit?`修正${nEdit}件`:'未確認';
+      body.innerHTML=`<div class="ai-banner">
+        <div style="font-size:11px;font-weight:700;color:var(--c);margin-bottom:4px">🤖 AI初見 ${Object.keys(S.aiShoken.suggested).length}件（${status}）</div>
+        <div style="font-size:10.5px;color:var(--w2);line-height:1.6">実際の観察と照合してください。異なる場合はタップで選択し直せます。${S.aiShoken.note?`<br>AI補足：${esc(S.aiShoken.note)}`:''}</div>
+        ${S.aiShoken.confirmed?'':'<button class="tbtn go" style="margin-top:8px" onclick="confirmAiShoken()">✓ 実物と照合して確定</button>'}
+      </div>`;
+    }else{
+      body.innerHTML='<div style="font-size:11px;color:var(--w3);margin-bottom:10px">視覚で観察した所見を選択してください（複数可）。撮影画面から AI初見 を作成することもできます</div>';
+    }
+    BOSHIN_DATA.forEach(group=>{
+      const gl=document.createElement('div');gl.style.marginBottom='12px';
+      gl.innerHTML=`<div style="font-family:var(--fm);font-size:9px;color:var(--g);letter-spacing:1.5px;margin-bottom:6px">${group.group.toUpperCase()}</div>`;
+      group.items.forEach(item=>{
+        const on=!!S.shinData[item.id];
+        const ai=S.aiShoken&&S.aiShoken.suggested[item.id];
+        const reason=ai&&S.aiShoken.reasons[item.id];
+        const c=document.createElement('div');c.className=`shin-item${on?' on':''}`;
+        c.innerHTML=`<div class="shin-item-top"><span class="shin-item-label">${item.label}${ai?'<span class="ai-badge">AI</span>':''}</span>${on?'<span class="shin-item-check">✓</span>':''}</div>
+          <div class="shin-item-desc">${item.desc}${reason?` <span style="color:var(--c)">｜AI根拠：${esc(reason)}</span>`:''}</div>
+          <span class="shin-pattern" style="background:rgba(212,168,64,.12);border:1px solid rgba(212,168,64,.3);color:var(--g);font-size:9px">${item.pattern}</span>`;
+        c.onclick=()=>{
+          if(S.shinData[item.id]) delete S.shinData[item.id];else S.shinData[item.id]=item.pattern;
+          if(S.aiShoken) S.aiShoken.confirmed=false; // 修正したら再確認を促す
+          renderShinBody();
+        };
+        gl.appendChild(c);
+      });
+      body.appendChild(gl);
+    });
+  }
+
+  if(S.shinTab==='bun'){
+    body.innerHTML='<div style="font-size:11px;color:var(--w3);margin-bottom:10px">聴覚・嗅覚で観察した所見を選択してください</div>';
+    BUNSHIN_DATA.forEach(group=>{
+      const gl=document.createElement('div');gl.style.marginBottom='12px';
+      gl.innerHTML=`<div style="font-family:var(--fm);font-size:9px;color:var(--p);letter-spacing:1.5px;margin-bottom:6px">${group.group.toUpperCase()}</div>`;
+      group.items.forEach(item=>{
+        const on=!!S.shinData[item.id];
+        const c=document.createElement('div');c.className=`shin-item${on?' on':''}`;
+        c.innerHTML=`<div class="shin-item-top"><span class="shin-item-label">${item.label}</span>${on?'<span class="shin-item-check">✓</span>':''}</div>
+          <div class="shin-item-desc">${item.desc}</div>
+          <span class="shin-pattern" style="background:rgba(155,107,212,.12);border:1px solid rgba(155,107,212,.3);color:var(--p);font-size:9px">${item.pattern}</span>`;
+        c.onclick=()=>{if(S.shinData[item.id]) delete S.shinData[item.id];else S.shinData[item.id]=item.pattern;renderShinBody();};
+        gl.appendChild(c);
+      });
+      body.appendChild(gl);
+    });
+  }
+
+  if(S.shinTab==='mon'){
+    body.innerHTML='<div style="font-size:11px;color:var(--w3);margin-bottom:10px">十問歌に基づく問診（1つ選択）</div>';
+    MONSHIN_DATA.forEach(q=>{
+      const gl=document.createElement('div');gl.style.marginBottom='12px';
+      gl.innerHTML=`<div style="font-family:var(--fm);font-size:9px;color:var(--c);letter-spacing:1.5px;margin-bottom:5px">${q.t.toUpperCase()}</div>`;
+      q.opts.forEach(opt=>{
+        const key=q.id+'_'+opt.v;const on=S.shinData[key]===opt.p;
+        const c=document.createElement('div');c.className=`shin-item${on?' on':''}`;c.style.marginBottom='4px';
+        c.innerHTML=`<div class="shin-item-top" style="margin-bottom:${opt.p?'3px':'0'}"><span style="font-size:12px;color:${on?'var(--c)':'var(--w)'}">${opt.l}</span>${on?'<span class="shin-item-check">✓</span>':''}</div>
+          ${opt.p?`<span class="shin-pattern" style="background:rgba(0,212,232,.1);border:1px solid rgba(0,212,232,.25);color:var(--c);font-size:9px">${opt.p}</span>`:''}`;
+        if(opt.p){c.onclick=()=>{
+          // 同じ質問の他の選択を解除
+          Object.keys(S.shinData).filter(k=>k.startsWith(q.id+'_')).forEach(k=>delete S.shinData[k]);
+          if(!on) S.shinData[key]=opt.p;
+          // 十問データにも同期
+          S.jm[q.id]=opt.v;
+          renderShinBody();
+        };}else{c.style.opacity='0.45';}
+        gl.appendChild(c);
+      });
+      body.appendChild(gl);
+    });
+  }
+
+  if(S.shinTab==='setsu'){
+    // 脈診XYプロット（既存の切診）と脈象タイプ選択
+    body.innerHTML=`<div style="font-size:11px;color:var(--w3);margin-bottom:10px">脈象の所見を選択し、詳細は脈診プロットで記録します</div>
+    <div style="font-family:var(--fm);font-size:9px;color:var(--r);letter-spacing:1.5px;margin-bottom:8px">脈象タイプ選択</div>`;
+    SETSUSHIN_DATA.forEach(item=>{
+      const on=!!S.shinData[item.id];
+      const c=document.createElement('div');c.className=`shin-item${on?' on':''}`;
+      c.innerHTML=`<div class="shin-item-top"><span class="shin-item-label">${item.label}</span>${on?'<span class="shin-item-check">✓</span>':''}</div>
+        <div class="shin-item-desc">${item.desc}</div>
+        <span class="shin-pattern" style="background:rgba(224,80,96,.1);border:1px solid rgba(224,80,96,.25);color:var(--r);font-size:9px">${item.pattern}</span>`;
+      c.onclick=()=>{if(S.shinData[item.id]) delete S.shinData[item.id];else S.shinData[item.id]=item.pattern;renderShinBody();};
+      body.appendChild(c);
+    });
+    // XYプロットへのリンク
+    const pulseLinkWrap=document.createElement('div');pulseLinkWrap.style.marginTop='12px';
+    pulseLinkWrap.innerHTML=`<div class="slabel">脈診 XY プロット（6部位）</div>
+    <div style="font-size:11px;color:var(--w3);margin-bottom:8px">各部位をタップしてXY座標でプロット入力</div>`;
+    const pg=document.createElement('div');pg.className='pulse-grid';pg.id='pulse-grid-s1';
+    SITES.forEach(site=>{
+      const d=S.pulse[site.k];const filled=d.x!==0||d.y!==0||d.types.length>0;
+      const xp=((d.x+5)/10*100).toFixed(1);const yp=((5-d.y)/10*100).toFixed(1);
+      const el=document.createElement('div');el.className=`psite${filled?' filled':''}`;
+      el.innerHTML=`<div class="psite-top"><span class="psite-side" style="color:${site.col}">${site.side}</span><span class="psite-name">${site.label}</span>${filled?`<span class="badge bt">✓</span>`:''}</div>
+        <div class="mini-canvas"><div class="mini-cross h"></div><div class="mini-cross v"></div><div class="mini-dot" style="left:${xp}%;top:${yp}%;color:${site.col};background:${site.col};opacity:${filled?1:.25}"></div></div>
+        <div class="pulse-types-mini">${d.types.slice(0,2).map(t=>`<span class="badge bc" style="font-size:9px">${t}</span>`).join('')}</div>`;
+      el.onclick=()=>openPlot(site.k);pg.appendChild(el);
+    });
+    pulseLinkWrap.appendChild(pg);body.appendChild(pulseLinkWrap);
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
+   PHASE NAVIGATION
+══════════════════════════════════════════════════════════ */
+function goPhase(n){
+  if(n<0||n>5) return;
+  if(n>0&&!S.activeKarute){toast('カルテを選択または作成してください');return;}
+  if(n>2&&!S.confirmed){toast('証を確定してから次へ進んでください');return;}
+  S.phase=n;
+  document.querySelectorAll('.ph').forEach((el,i)=>{el.classList.remove('active','done');if(i<n) el.classList.add('done');if(i===n) el.classList.add('active');});
+  document.querySelectorAll('.sc').forEach((el,i)=>el.classList.toggle('on',i===n));
+  if(n===1){
+    // 四診フェーズ：撮影から開始
+    S.s1sub='capture';
+    document.getElementById('v-capture').style.display='block';
+    document.getElementById('v-shishin').style.display='none';
+  }
+  if(n===2) runAI();
+  if(n===3) initTreatment();
+  if(n===4) initExplain();
+  if(n===5) initReport();
+  updateActBar();
+}
+
+function updateActBar(){
+  const p=S.phase;const bb=document.getElementById('btn-back');const bn=document.getElementById('btn-next');
+  if(p===0) return;
+  bn.className='btn btn-p';bb.style.display='flex';bn.style.display='flex';
+  if(p===1){
+    if(S.s1sub==='capture'){bn.textContent='四診ナビへ →';}
+    else{bn.textContent='弁証へ →';}
+    bn.disabled=false;
+  }
+  else if(p===2){bn.textContent='施術へ →';bn.disabled=!S.confirmed;}
+  else if(p===3){bn.textContent='患者説明へ →';bn.disabled=false;}
+  else if(p===4){bn.textContent='報告へ →';bn.disabled=false;}
+  else if(p===5){bn.textContent='✓ 施術録を保存';bn.disabled=false;}
+  else{bn.textContent='次へ →';bn.disabled=false;}
+}
+
+/* ══════════════════════════════════════════════════════════
+   撮影画面
+══════════════════════════════════════════════════════════ */
+function initCapture(){
+  updateCapUI('face');updateCapUI('tongue');updateAiBtn();
+}
+function updateCapUI(type){
+  const img=S.images[type];
+  const card=document.getElementById('cap-'+type);const thumb=document.getElementById('cap-thumb-'+type);const tags=document.getElementById('cap-'+type+'-tags');const btn=document.getElementById('btn-cap-'+type);
+  if(img){card.classList.add('done');thumb.innerHTML=`<img src="${img}" alt="${type==='face'?'顔面':'舌'}">`;tags.style.display='flex';btn.textContent='撮り直す';btn.className='tbtn go';}
+  else{card.classList.remove('done');thumb.textContent=type==='face'?'🧑':'👅';tags.style.display='none';btn.textContent='撮影';btn.className='tbtn';}
+}
+function updateAiBtn(){
+  const b=document.getElementById('btn-ai-shoken');
+  if(b) b.disabled=!(S.images.face||S.images.tongue);
+}
+function resizeImage(file,maxDim){
+  return new Promise((res,rej)=>{
+    const img=new Image();
+    img.onload=()=>{
+      let w=img.width,h=img.height;const sc=Math.min(1,maxDim/Math.max(w,h));w=Math.max(1,Math.round(w*sc));h=Math.max(1,Math.round(h*sc));
+      const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+      cv.getContext('2d').drawImage(img,0,0,w,h);
+      URL.revokeObjectURL(img.src);
+      res(cv.toDataURL('image/jpeg',.85));
+    };
+    img.onerror=e=>{URL.revokeObjectURL(img.src);rej(e);};
+    img.src=URL.createObjectURL(file);
+  });
+}
+async function handleCapture(type,file){
+  if(!file) return;
+  try{
+    S.images[type]=await resizeImage(file,768);
+    S.captured[type]=true;
+    updateCapUI(type);updateAiBtn();updateActBar();
+  }catch(e){toast('⚠ 画像を読み込めませんでした');}
+}
+document.getElementById('btn-cap-face').onclick=()=>document.getElementById('file-face').click();
+document.getElementById('btn-cap-tongue').onclick=()=>document.getElementById('file-tongue').click();
+document.getElementById('file-face').onchange=e=>{handleCapture('face',e.target.files[0]);e.target.value='';};
+document.getElementById('file-tongue').onchange=e=>{handleCapture('tongue',e.target.files[0]);e.target.value='';};
+
+/* ══════════════════════════════════════════════════════════
+   AI初見（望診補助・Claude Vision API）
+══════════════════════════════════════════════════════════ */
+const AI_MODEL='claude-sonnet-5';
+function getApiKey(){ try{return localStorage.getItem('shonavi_apikey')||'';}catch(e){return '';} }
+function openSettings(){document.getElementById('api-key-input').value=getApiKey();document.getElementById('settings-ov').classList.add('on');}
+function closeSettings(){document.getElementById('settings-ov').classList.remove('on');}
+document.getElementById('btn-settings').onclick=openSettings;
+document.getElementById('settings-save').onclick=()=>{
+  try{localStorage.setItem('shonavi_apikey',document.getElementById('api-key-input').value.trim());}catch(e){}
+  closeSettings();toast('設定を保存しました');
+};
+
+document.getElementById('btn-ai-shoken').onclick=()=>{
+  if(!getApiKey()){openSettings();toast('先にAPIキーを設定してください');return;}
+  showConf('AI初見を作成','撮影画像をAnthropic APIに送信し、望診所見の候補を作成します。\n患者さまの同意を確認のうえ実行してください。',()=>runAiShoken());
+};
+
+async function runAiShoken(){
+  const st=document.getElementById('ai-status');const btn=document.getElementById('btn-ai-shoken');
+  btn.disabled=true;st.textContent='AIが画像を分析しています…（数秒かかります）';
+  try{
+    const content=[];
+    const push=(label,du)=>{content.push({type:'text',text:`【${label}の画像】`});content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:du.split(',')[1]}});};
+    if(S.images.tongue) push('舌',S.images.tongue);
+    if(S.images.face) push('顔面',S.images.face);
+    const catalog=BOSHIN_DATA.map(g=>`■${g.group}\n`+g.items.map(i=>`- id:${i.id} ${i.label}（${i.desc}）`).join('\n')).join('\n');
+    content.push({type:'text',text:`あなたは東洋医学（中医学）の望診を補助するAIです。上の画像を観察し、以下の選択肢から該当する所見のidを選んでください。\n\n${catalog}\n\n注意：\n- 舌の画像からは舌色・舌形・舌苔のみ、顔面の画像からは顔面（望色）のみを判定する\n- 画像が不鮮明で判定できない項目は選ばない（無理に選ばない）\n- これは施術者が実物と照合して確定・修正する前提の「初見」である\n\n次のJSONのみを出力（説明文なし）：\n{"findings":[{"id":"...","reason":"根拠を15字以内"}],"note":"画質など補足があれば20字以内、なければ空文字"}`});
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'content-type':'application/json','x-api-key':getApiKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:AI_MODEL,max_tokens:1024,messages:[{role:'user',content}]})
+    });
+    if(!res.ok) throw new Error('APIエラー（'+res.status+'）'+(res.status===401?'：APIキーをご確認ください':''));
+    const data=await res.json();
+    const text=(data.content||[]).map(b=>b.text||'').join('');
+    const jsonStr=(text.match(/\{[\s\S]*\}/)||[])[0];
+    if(!jsonStr) throw new Error('応答の解析に失敗しました');
+    applyAiShoken(JSON.parse(jsonStr));
+  }catch(e){
+    console.warn('AI初見エラー:',e);
+    st.textContent='⚠ AI初見の作成に失敗しました：'+(e.message||'通信エラー');
+    toast('⚠ AI初見の作成に失敗しました');
+  }finally{updateAiBtn();}
+}
+
+function applyAiShoken(parsed){
+  const all={};BOSHIN_DATA.forEach(g=>g.items.forEach(i=>all[i.id]=i));
+  const suggested={};const reasons={};
+  (parsed.findings||[]).forEach(f=>{const item=all[f.id];if(item){suggested[f.id]=item.pattern;reasons[f.id]=String(f.reason||'').slice(0,30);}});
+  const n=Object.keys(suggested).length;
+  const st=document.getElementById('ai-status');
+  if(!n){st.textContent='判定できる所見がありませんでした。撮り直すか、手動で選択してください。';return;}
+  // 望診項目の既存選択をAI初見で置き換え（聞診・問診・切診の選択は保持）
+  Object.keys(all).forEach(id=>delete S.shinData[id]);
+  Object.assign(S.shinData,suggested);
+  S.aiShoken={suggested:{...suggested},reasons,note:String(parsed.note||'').slice(0,40),createdAt:Date.now(),confirmed:false};
+  st.textContent=`✓ AI初見 ${n}件を作成しました。望診タブで実物と照合してください。`;
+  toast(`🤖 AI初見 ${n}件 — 実物と照合してください`);
+  S.s1sub='shishin';
+  document.getElementById('v-capture').style.display='none';
+  document.getElementById('v-shishin').style.display='block';
+  setShinTab('bo');
+  updateActBar();
+}
+
+window.confirmAiShoken=function(){
+  if(!S.aiShoken) return;
+  S.aiShoken.confirmed=true;
+  toast('✓ 望診所見を確定しました');
+  renderShinBody();
+};
+
+function aiDiff(){
+  if(!S.aiShoken) return null;
+  const sug=Object.keys(S.aiShoken.suggested);
+  const boIds=new Set();BOSHIN_DATA.forEach(g=>g.items.forEach(i=>boIds.add(i.id)));
+  const final=Object.keys(S.shinData).filter(k=>boIds.has(k));
+  return {suggested:sug,final,added:final.filter(k=>!sug.includes(k)),removed:sug.filter(k=>!final.includes(k))};
+}
+document.getElementById('btn-to-shishin').onclick=()=>{
+  S.s1sub='shishin';
+  document.getElementById('v-capture').style.display='none';
+  document.getElementById('v-shishin').style.display='block';
+  setShinTab('bo');
+  updateActBar();
+};
+document.getElementById('btn-back-capture').onclick=()=>{
+  S.s1sub='capture';
+  document.getElementById('v-capture').style.display='block';
+  document.getElementById('v-shishin').style.display='none';
+  updateActBar();
+};
+
+/* ══════════════════════════════════════════════════════════
+   PULSE（切診プロット）
+══════════════════════════════════════════════════════════ */
+let pDrag=false;
+function openPlot(key){
+  const site=SITES.find(s=>s.k===key);S.plotSite=key;
+  const d=S.pulse[key];S.plotTmp={x:d.x,y:d.y,types:[...d.types]};
+  document.getElementById('plot-site-lbl').textContent=`${site.side} · ${site.label.split('（')[0]}`;
+  document.getElementById('plot-site-name').textContent=site.label;moveCursor();
+  const list=document.getElementById('ptype-list');
+  list.innerHTML=PTYPES.map(t=>`<span class="ptype-chip${d.types.includes(t)?' on':''}" data-t="${t}">${t}</span>`).join('');
+  document.getElementById('plot-ov').classList.add('on');
+}
+function closePlot(){document.getElementById('plot-ov').classList.remove('on');S.plotSite=null;}
+function savePlot(){if(!S.plotSite) return;S.pulse[S.plotSite]={...S.plotTmp};closePlot();if(S.phase===1&&S.s1sub==='shishin') renderShinBody();}
+function resetPlot(){S.plotTmp={x:0,y:0,types:[]};moveCursor();document.querySelectorAll('.ptype-chip').forEach(c=>c.classList.remove('on'));}
+function moveCursor(){
+  const cur=document.getElementById('pcursor');cur.style.left=((S.plotTmp.x+5)/10*100)+'%';cur.style.top=((5-S.plotTmp.y)/10*100)+'%';
+  document.getElementById('plot-coords').textContent=`X: ${S.plotTmp.x.toFixed(1)}  Y: ${S.plotTmp.y.toFixed(1)}`;
+}
+function plotXY(e,cv){
+  const r=cv.getBoundingClientRect();const t=e.touches?e.touches[0]:e;
+  S.plotTmp.x=parseFloat(((Math.max(0,Math.min(1,(t.clientX-r.left)/r.width))*10)-5).toFixed(1));
+  S.plotTmp.y=parseFloat((5-(Math.max(0,Math.min(1,(t.clientY-r.top)/r.height))*10)).toFixed(1));
+  moveCursor();
+}
+const pcv=document.getElementById('plot-cv');
+['mousedown','touchstart'].forEach(e=>pcv.addEventListener(e,ev=>{pDrag=true;plotXY(ev,pcv);ev.preventDefault();},{passive:false}));
+['mousemove','touchmove'].forEach(e=>pcv.addEventListener(e,ev=>{if(pDrag){plotXY(ev,pcv);ev.preventDefault();}},{passive:false}));
+['mouseup','touchend'].forEach(e=>document.addEventListener(e,()=>pDrag=false));
+document.getElementById('ptype-list').addEventListener('click',e=>{
+  const c=e.target.closest('.ptype-chip');if(!c) return;c.classList.toggle('on');
+  const t=c.dataset.t,i=S.plotTmp.types.indexOf(t);if(i>=0) S.plotTmp.types.splice(i,1);else S.plotTmp.types.push(t);
+});
+
+/* ══════════════════════════════════════════════════════════
+   AI 弁証
+══════════════════════════════════════════════════════════ */
+function runAI(){
+  document.getElementById('ai-anim').style.display='block';document.getElementById('ai-res').style.display='none';
+  document.getElementById('hakko-panel').style.display='none';
+  const dots=document.getElementById('ai-dots');dots.innerHTML=Array(9).fill('<div class="ai-pulse-dot"></div>').join('');
+  let di=0;const iv=setInterval(()=>{dots.querySelectorAll('.ai-pulse-dot').forEach((d,i)=>{d.classList.remove('a','d');if(i<di%9) d.classList.add('d');if(i===di%9) d.classList.add('a');});di++;},120);
+  setTimeout(()=>{clearInterval(iv);document.getElementById('ai-anim').style.display='none';document.getElementById('ai-res').style.display='block';S.results=calcScores();renderShoList();renderHakko();},2200);
+}
+
+function renderShoList(){
+  const cb={'気・血・水':'bc','五臓':'bg','邪気・混合':'bt'};
+  const list=document.getElementById('sho-list');list.innerHTML='';
+  S.results.forEach((s,i)=>{
+    const el=document.createElement('div');el.className=`shocard${i===0?' top':''}${S.confirmed?.id===s.id?' confirmed':''}`;el.dataset.id=s.id;
+    el.innerHTML=`<div class="row">${i===0?'<div><div style="font-family:var(--fm);font-size:9px;color:var(--g);letter-spacing:1px;margin-bottom:2px">▶ TOP MATCH</div>':'<div>'}<span style="font-size:15px;font-weight:900">${s.n}</span></div><div class="fi"></div><div style="text-align:right"><div style="font-family:var(--fm);font-size:13px;font-weight:700;color:${i===0?'var(--g)':'var(--c)'}">${s.score}%</div><span class="badge ${cb[s.cat]||'bt'}" style="font-size:9px">${s.cat}</span></div></div>
+      <div class="sco-bar"><div class="sco-fill" style="width:0" data-w="${s.score}"></div></div>
+      <div class="sho-pts"><span style="color:var(--c);font-size:10px">本</span>${s.hon.slice(0,3).map(p=>`<span class="sho-pt">${p.split('(')[0]}</span>`).join('')}<span style="color:var(--g);font-size:10px">標</span>${s.hyo.slice(0,2).map(p=>`<span class="sho-pt">${p.split('(')[0]}</span>`).join('')}</div>`;
+    el.onclick=()=>doConfirmSho(s);list.appendChild(el);
+  });
+  requestAnimationFrame(()=>document.querySelectorAll('.sco-fill[data-w]').forEach(el=>setTimeout(()=>{el.style.width=el.dataset.w+'%';},80)));
+}
+
+function renderHakko(){
+  const hakko=calcHakko(S.results);if(!hakko) return;
+  const panel=document.getElementById('hakko-panel');const grid=document.getElementById('hakko-grid');
+  grid.innerHTML=[
+    {pair:'表裏',item:hakko.hyori},
+    {pair:'寒熱',item:hakko.kannetsu},
+    {pair:'虚実',item:hakko.kyojitsu},
+    {pair:'陰陽',item:hakko.inyou},
+  ].map(({pair,item})=>`
+    <div class="hakko-cell" style="border-color:${item.col}22">
+      <div class="hakko-pair">${pair}</div>
+      <div class="hakko-val" style="color:${item.col}">${item.val}</div>
+    </div>`).join('');
+  panel.style.display='block';
+}
+
+function doConfirmSho(sho){
+  showConf(`「${sho.n}」を確定`,`弁証：${sho.n}（${sho.cat}）\nスコア：${sho.score}%\n\n証を確定して施術フェーズへ進みますか？`,()=>{
+    S.confirmed=sho;
+    document.querySelectorAll('.shocard').forEach(c=>c.classList.toggle('confirmed',c.dataset.id===sho.id));
+    document.getElementById('conf-panel').style.display='block';
+    document.getElementById('conf-name').textContent=sho.n;document.getElementById('conf-cat').textContent=sho.cat;document.getElementById('conf-desc').textContent=sho.explain;
+    // 五行属性表示
+    const gogyoId=SHO_GOGYO[sho.id];const gogyo=GOGYO.find(g=>g.id===gogyoId);
+    const gbw=document.getElementById('gogyo-badge-wrap');const gb=document.getElementById('gogyo-badge');
+    if(gogyo){gbw.style.display='block';gb.innerHTML=`<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="badge" style="background:${gogyo.col}18;color:${gogyo.col};border-color:${gogyo.col}44;font-size:11px">${gogyo.n}行</span><span style="font-size:11px;color:var(--w2)">${gogyo.yin}・${gogyo.yang}</span><span style="font-size:11px;color:var(--w3)">（${gogyo.season}・${gogyo.taste}味）</span></div>`;}
+    else{gbw.style.display='none';}
+    updateActBar();toast(`✓ ${sho.n} を確定しました`);
+  });
+}
+
+/* ══════════════════════════════════════════════════════════
+   施術（経穴展開カード）
+══════════════════════════════════════════════════════════ */
+let curLayer='hon';
+function initTreatment(){if(!S.confirmed) return;S.treatment.points=genAcupoints(S.confirmed);S.expandedPt=null;renderAPs('hon');}
+window.setLayer=function(l){
+  curLayer=l;
+  document.querySelectorAll('#layer-row .ltab').forEach((b,i)=>{b.className='ltab';const ls=['hon','hyo','cho','all'];if(ls[i]===l) b.classList.add(l==='hon'?'lc':l==='hyo'?'lg':l==='cho'?'lt':'lc');});
+  renderAPs(l);
+};
+
+function renderAPs(layer){
+  const all=S.treatment.points;const pts=layer==='all'?all:all.filter(p=>p.layer===layer);
+  const list=document.getElementById('ap-list');list.innerHTML='';
+  if(!pts.length){list.innerHTML=`<div style="text-align:center;padding:18px;color:var(--w3)">このレイヤーに経穴はありません</div>`;return;}
+  const fi=pts.findIndex(p=>!p.done&&!p.skipped);
+  pts.forEach((pt,i)=>{
+    const isCur=!pt.done&&!pt.skipped&&i===fi;const ai=all.indexOf(pt);
+    const isExpanded=S.expandedPt===ai;
+    const tm={tonify:['補法','tech-ton'],sedate:['瀉法','tech-sed'],neutral:['平補平瀉','tech-neu'],moxa:['灸','tech-mox']};
+    const [tl,tc]=tm[pt.tech]||['平補平瀉','tech-neu'];
+    const warns=pt.flags.filter(f=>f.type!=='needle_forbidden');
+
+    // 展開カードスタイル
+    const card=document.createElement('div');card.className=`pt-expand-card${isCur?' cur':''}${pt.done?' done':''}${pt.skipped?' skip':''}${isExpanded?' open':''}`;
+    if(pt.done) card.style.opacity='0.55';if(pt.skipped) card.style.opacity='0.3';
+
+    card.innerHTML=`<div class="pt-expand-header" onclick="togglePtExpand(${ai})">
+      <div class="pt-expand-id">${pt.code||pt.name.slice(0,3)}</div>
+      <div class="step-info">
+        <div class="step-name">${pt.done?'✓ ':pt.skipped?'― ':isCur?'▶ ':''}${pt.name}</div>
+        <div class="step-code">${pt.layer==='hon'?'本治穴':pt.layer==='hyo'?'標治穴':'調整穴'} · ${POS_JA[pt.pos]||pt.pos}</div>
+        ${pt.flags.filter(f=>f.type==='needle_forbidden').map(f=>`<div class="badge" style="background:rgba(212,168,64,.15);color:var(--g);border-color:var(--g);font-size:9px;margin-top:3px">🕯 ${f.label}</div>`).join('')}
+        ${warns.map(f=>`<div class="badge br" style="font-size:9px;margin-top:3px">⚠ ${f.label}</div>`).join('')}
+      </div>
+      <span class="tech ${tc}" style="margin-right:4px">${tl}</span>
+      <span class="pt-expand-arrow">›</span>
+    </div>
+    <div class="pt-expand-body">
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">
+        ${pt.flags.map(f=>`<div style="font-size:11px;color:var(--r);padding:6px 10px;background:rgba(224,80,96,.08);border-radius:4px;border:1px solid rgba(224,80,96,.2)">⚠ ${f.msg}</div>`).join('')}
+        <div style="font-size:11px;color:var(--w3)">取穴部位：${POS_JA[pt.pos]||pt.pos}</div>
+        ${isCur&&!pt.done&&!pt.skipped?`<div style="display:flex;gap:6px;margin-top:4px">
+          <button class="tbtn go" style="flex:1" onclick="markDone(${ai})">✓ 完了</button>
+          <button class="tbtn" onclick="markSkip(${ai})">スキップ</button>
+        </div>`:''}
+        ${pt.done?`<div style="font-size:11px;color:var(--t);font-weight:700">✓ 施術完了</div>`:''}
+      </div>
+    </div>`;
+    list.appendChild(card);
+  });
+  const done=all.filter(p=>p.done).length;
+  document.getElementById('prog-fill').style.width=(done/all.length*100)+'%';
+  document.getElementById('prog-txt').textContent=`${done}/${all.length}`;
+}
+window.togglePtExpand=function(ai){S.expandedPt=S.expandedPt===ai?null:ai;renderAPs(curLayer);};
+window.markDone=function(i){S.treatment.points[i].done=true;S.expandedPt=null;toast(`✓ ${S.treatment.points[i].name} 完了`);renderAPs(curLayer);};
+window.markSkip=function(i){S.treatment.points[i].skipped=true;S.expandedPt=null;renderAPs(curLayer);};
+
+/* タイマー終了音(3回ビープ) */
+function timerBeep(){
+  try{
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    [0,.35,.7].forEach(t=>{
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.connect(g);g.connect(ctx.destination);
+      o.frequency.value=880;o.type='sine';
+      g.gain.setValueAtTime(.4,ctx.currentTime+t);
+      g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+t+.3);
+      o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.3);
+    });
+    if(navigator.vibrate) navigator.vibrate([200,100,200,100,200]);
+  }catch(e){/* 音が出せない環境では無視 */}
+}
+let tSec=900,tRun=false,tIv=null;
+function updTimer(){const m=Math.floor(tSec/60),s=tSec%60;document.getElementById('tnum').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;document.getElementById('tnum').className='timer-num'+(tSec<=120&&tSec>0?' warn':tSec===0?' fin':'');}
+document.getElementById('t-go').onclick=()=>{if(tRun){clearInterval(tIv);tRun=false;document.getElementById('t-go').textContent='▶ 再開';document.getElementById('t-go').classList.remove('go');}else{if(tSec===0) tSec=900;tRun=true;document.getElementById('t-go').textContent='⏸ 停止';document.getElementById('t-go').classList.add('go');tIv=setInterval(()=>{if(tSec<=0){clearInterval(tIv);tRun=false;document.getElementById('t-go').textContent='▶ 再開';document.getElementById('t-go').classList.remove('go');toast('⏰ 置鍼タイマー終了！');timerBeep();return;}tSec--;updTimer();},1000);}};
+document.getElementById('t-m').onclick=()=>{tSec=Math.max(60,tSec-60);updTimer();};
+document.getElementById('t-p').onclick=()=>{tSec=Math.min(3600,tSec+60);updTimer();};
+document.getElementById('t-r').onclick=()=>{clearInterval(tIv);tRun=false;tSec=900;updTimer();document.getElementById('t-go').textContent='▶ 開始';document.getElementById('t-go').classList.add('go');};
+
+/* STEALTH */
+let stealth=false;
+document.getElementById('btn-stealth').onclick=()=>{
+  stealth=!stealth;const al=document.getElementById('ap-list');
+  if(stealth){document.getElementById('timer-box').style.opacity='.12';al.querySelectorAll('.pt-expand-card:not(.cur)').forEach(el=>el.style.opacity='0');toast('👁 ステルスON');document.getElementById('btn-stealth').style.color='var(--c)';}
+  else{document.getElementById('timer-box').style.opacity='1';al.querySelectorAll('.pt-expand-card').forEach(el=>el.style.opacity='');toast('👁 ステルスOFF');document.getElementById('btn-stealth').style.color='';}
+};
+
+/* ══════════════════════════════════════════════════════════
+   患者説明（五行養生ガイド）
+══════════════════════════════════════════════════════════ */
+function initExplain(){
+  const hero=document.getElementById('explain-hero');
+  const soseWrap=document.getElementById('gogyo-sosei-wrap');
+  const explainWrap=document.getElementById('explain-text-wrap');
+  const yojoWrap=document.getElementById('yojo-wrap');
+  const emptyEl=document.getElementById('explain-empty');
+
+  if(!S.confirmed){hero.innerHTML='';soseWrap.style.display='none';explainWrap.style.display='none';yojoWrap.style.display='none';emptyEl.style.display='block';return;}
+  emptyEl.style.display='none';
+  const sho=S.confirmed;
+  const gogyoId=SHO_GOGYO[sho.id];
+  const gogyo=GOGYO.find(g=>g.id===gogyoId);
+
+  // ヒーロー
+  const catColor={'気・血・水':'var(--c)','五臓':'var(--g)','邪気・混合':'var(--t)'}[sho.cat]||'var(--g)';
+  hero.innerHTML=`<div style="background:var(--card2);border:1px solid var(--border);border-radius:var(--rd);padding:14px;text-align:center">
+    <div style="font-size:10px;color:var(--w3);font-family:var(--fm);letter-spacing:2px;margin-bottom:6px">CONFIRMED DIAGNOSIS</div>
+    <div style="font-size:24px;font-weight:900;color:${catColor};font-family:var(--fs);margin-bottom:4px">${sho.n}</div>
+    <div style="font-size:11px;color:var(--w3)">${sho.cat}</div>
+    ${gogyo?`<div style="margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px">
+      <div style="width:28px;height:28px;border-radius:50%;background:${gogyo.col}22;border:2px solid ${gogyo.col};display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:${gogyo.col}">${gogyo.n}</div>
+      <span style="font-size:11px;color:var(--w2)">${gogyo.yin}・${gogyo.yang} 系統</span>
+    </div>`:''}
+  </div>`;
+
+  // 相生関係図
+  if(gogyo){
+    soseWrap.style.display='block';
+    const gogyoOrderCycle=['wood','fire','earth','metal','water'];
+    const idx=gogyoOrderCycle.indexOf(gogyo.id);
+    const from=GOGYO.find(g=>g.id===gogyoOrderCycle[(idx+4)%5]);
+    const to=GOGYO.find(g=>g.id===gogyoOrderCycle[(idx+1)%5]);
+    const row=document.getElementById('gogyo-sosei-row');
+    row.innerHTML=`
+      <div style="text-align:center">
+        <div class="gogyo-node" style="background:${from.col}33;border:2px solid ${from.col};color:${from.col}">${from.n}<span style="font-size:8px">${from.yin}</span></div>
+        <div style="font-size:9px;color:var(--w3);margin-top:3px">${from.season}</div>
+      </div>
+      <div class="gogyo-arrow">→生→</div>
+      <div style="text-align:center">
+        <div class="gogyo-node" style="width:52px;height:52px;background:${gogyo.col};font-size:16px">${gogyo.n}<span style="font-size:9px">${gogyo.yin}</span></div>
+        <div style="font-size:9px;color:${gogyo.col};margin-top:3px;font-weight:700">● 現在の証</div>
+      </div>
+      <div class="gogyo-arrow">→生→</div>
+      <div style="text-align:center">
+        <div class="gogyo-node" style="background:${to.col}33;border:2px solid ${to.col};color:${to.col}">${to.n}<span style="font-size:8px">${to.yin}</span></div>
+        <div style="font-size:9px;color:var(--w3);margin-top:3px">${to.season}</div>
+      </div>`;
+  } else {soseWrap.style.display='none';}
+
+  // 説明要点
+  explainWrap.style.display='block';
+  const expCard=document.getElementById('explain-text-card');
+  expCard.style.cssText=`background:var(--card);border-left-color:${gogyo?gogyo.col:'var(--g)'};`;
+  expCard.innerHTML=`
+    <div style="font-size:10px;font-weight:700;letter-spacing:1px;color:${gogyo?gogyo.col:'var(--g)'};margin-bottom:8px">📋 患者への説明ポイント</div>
+    <div style="font-size:12px;line-height:1.85;color:var(--w2)">
+      ${gogyo?`「東洋医学では、お身体の状態を<strong style="color:${gogyo.col}">「${gogyo.n}行」</strong>で考えます。${gogyo.n}行は<strong style="color:var(--g)">${gogyo.yin}・${gogyo.yang}</strong>と関わり、${gogyo.sense}や${gogyo.tissue}にも影響が現れやすいとされています。」<br><br>`:''}
+      「現在は<strong style="color:${catColor}">「${sho.n}」</strong>の状態です。${sho.explain}」
+    </div>`;
+
+  // 養生アドバイス
+  yojoWrap.style.display='block';
+  if(gogyo){
+    document.getElementById('yojo-seikatsu').textContent=gogyo.advice;
+    document.getElementById('yojo-shokuji').textContent=gogyo.shokuji;
+  } else {
+    document.getElementById('yojo-seikatsu').textContent='担当の先生の指示に従ってください。';
+    document.getElementById('yojo-shokuji').textContent='バランスの良い食事を心がけましょう。';
+  }
+  document.getElementById('yojo-selfcare').innerHTML=sho.sc.map((s,i)=>`<div style="margin-bottom:${i<sho.sc.length-1?'8px':'0'};display:flex;gap:6px;align-items:flex-start"><span style="color:var(--c);flex-shrink:0">▸</span><span>${s}</span></div>`).join('');
+}
+
+/* ══════════════════════════════════════════════════════════
+   REPORT
+══════════════════════════════════════════════════════════ */
+function initReport(){
+  if(!S.confirmed) return;const sho=S.confirmed;
+  document.getElementById('rep-sho').textContent=sho.n;document.getElementById('rep-sub').textContent=`${sho.cat} — 施術完了レポート`;document.getElementById('rep-explain').textContent=sho.explain;
+  const icons=['🌿','💧','☀️'];document.getElementById('rep-sc').innerHTML=sho.sc.map((s,i)=>`<div class="sc-item"><div class="sc-icon">${icons[i]||'▸'}</div><div class="sc-text">${s}</div></div>`).join('');
+  const pts=S.treatment.points.filter(p=>!p.skipped);
+  document.getElementById('rep-pts').innerHTML=pts.map(p=>`<span class="badge ${p.layer==='hon'?'bc':p.layer==='hyo'?'bg':'bt'}">${p.name}</span>`).join('');
+  drawRadar();drawVAS();
+  document.getElementById('vas-a').oninput=e=>{S.vasAfter=+e.target.value;document.getElementById('vas-av').textContent=e.target.value;drawVAS();};
+  // メモは同一セッション中は保持(フェーズを行き来しても消さない)
+  if(S._memoSession!==S.sessionId){document.getElementById('session-memo').value='';S._memoSession=S.sessionId;}
+}
+function drawVAS(){
+  document.getElementById('vas-bars').innerHTML=`<div class="vas-row2"><div class="vas-lbl" style="color:var(--w3)">施術前</div><div class="vas-track fi"><div class="vas-before" style="width:${S.patient.vasBefore*10}%"></div></div><div class="vas-num">${S.patient.vasBefore}</div></div><div class="vas-row2"><div class="vas-lbl" style="color:var(--t)">施術後</div><div class="vas-track fi"><div class="vas-after" style="width:0%"></div></div><div class="vas-num" style="color:var(--t)">${S.vasAfter}</div></div>`;
+  requestAnimationFrame(()=>document.querySelector('.vas-after').style.width=(S.vasAfter*10)+'%');
+}
+function drawRadar(){
+  const sz=180,cx=sz/2,cy=sz/2,r=68,n=6,ns='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(ns,'svg');svg.setAttribute('width',sz);svg.setAttribute('height',sz);svg.setAttribute('overflow','visible');
+  [.25,.5,.75,1].forEach(f=>{const c=document.createElementNS(ns,'circle');c.setAttribute('cx',cx);c.setAttribute('cy',cy);c.setAttribute('r',r*f);c.setAttribute('fill','none');c.setAttribute('stroke','rgba(255,255,255,.06)');c.setAttribute('stroke-width','1');svg.appendChild(c);});
+  SITES.forEach((_,i)=>{const a=(i/n)*Math.PI*2-Math.PI/2;const l=document.createElementNS(ns,'line');l.setAttribute('x1',cx);l.setAttribute('y1',cy);l.setAttribute('x2',cx+Math.cos(a)*r);l.setAttribute('y2',cy+Math.sin(a)*r);l.setAttribute('stroke','rgba(255,255,255,.08)');l.setAttribute('stroke-width','1');svg.appendChild(l);});
+  const vals=SITES.map(s=>{const d=S.pulse[s.k];return Math.min(1,Math.max(.05,Math.abs(d.x)/5));});
+  const pts2=vals.map((v,i)=>{const a=(i/n)*Math.PI*2-Math.PI/2;return [cx+Math.cos(a)*r*v,cy+Math.sin(a)*r*v];});
+  const poly=document.createElementNS(ns,'polygon');poly.setAttribute('points',pts2.map(p=>p.join(',')).join(' '));poly.setAttribute('fill','rgba(0,212,232,.18)');poly.setAttribute('stroke','var(--c)');poly.setAttribute('stroke-width','1.5');svg.appendChild(poly);
+  SITES.forEach((s,i)=>{const a=(i/n)*Math.PI*2-Math.PI/2;const t=document.createElementNS(ns,'text');t.setAttribute('x',cx+Math.cos(a)*(r+14));t.setAttribute('y',cy+Math.sin(a)*(r+14));t.setAttribute('text-anchor','middle');t.setAttribute('dominant-baseline','middle');t.setAttribute('font-size','9');t.setAttribute('fill',i<3?'var(--c)':'var(--g)');t.textContent=s.k;svg.appendChild(t);});
+  document.getElementById('radar').innerHTML='';document.getElementById('radar').appendChild(svg);
+}
+
+/* ══════════════════════════════════════════════════════════
+   TOAST / CONFIRM
+══════════════════════════════════════════════════════════ */
+let tTimer=null;
+function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('on');clearTimeout(tTimer);tTimer=setTimeout(()=>el.classList.remove('on'),2600);}
+let confCB=null;
+function showConf(t,b,cb){document.getElementById('conf-t').textContent=t;document.getElementById('conf-b').textContent=b;confCB=cb;document.getElementById('conf-ov').classList.add('on');}
+function closeConf(){document.getElementById('conf-ov').classList.remove('on');}
+document.getElementById('conf-ok').onclick=()=>{closeConf();if(confCB) confCB();};
+
+/* ══════════════════════════════════════════════════════════
+   ACTION BAR / HEADER WIRING
+══════════════════════════════════════════════════════════ */
+document.getElementById('btn-next').onclick=async()=>{
+  if(S.phase===0){
+    if(S.s0mode==='kedit'){await saveKaruteForm();return;}
+    if(S.s0mode==='kdetail'){startSession();return;}
+  }
+  if(S.phase===1){
+    if(S.s1sub==='capture'){
+      // 撮影→四診へ
+      S.s1sub='shishin';
+      document.getElementById('v-capture').style.display='none';
+      document.getElementById('v-shishin').style.display='block';
+      setShinTab('bo');
+      updateActBar();return;
+    }
+    // 四診→弁証
+    goPhase(2);return;
+  }
+  if(S.phase===5){
+    await saveSessionRecord();
+    S.activeSessions=await loadSessions(S.activeKarute.id);
+    renderKDetail();
+    S.phase=0;
+    document.querySelectorAll('.ph').forEach((el,i)=>{el.classList.remove('active','done');if(i===0) el.classList.add('active');});
+    document.querySelectorAll('.sc').forEach((el,i)=>el.classList.toggle('on',i===0));
+    s0Show('kdetail');return;
+  }
+  goPhase(S.phase+1);
+};
+
+document.getElementById('btn-back').onclick=()=>{
+  if(S.phase===1){
+    if(S.s1sub==='shishin'){
+      S.s1sub='capture';
+      document.getElementById('v-capture').style.display='block';
+      document.getElementById('v-shishin').style.display='none';
+      updateActBar();return;
+    }
+    // 四診→カルテ詳細
+    S.phase=0;
+    document.querySelectorAll('.ph').forEach((el,i)=>{el.classList.remove('active','done');if(i===0) el.classList.add('active');});
+    document.querySelectorAll('.sc').forEach((el,i)=>el.classList.toggle('on',i===0));
+    s0Show('kdetail');return;
+  }
+  if(S.phase>1) goPhase(S.phase-1);
+};
+
+document.querySelectorAll('.ph').forEach((el,i)=>{el.onclick=()=>{if(i<=S.phase+1&&S.phase>0) goPhase(i);};});
+document.getElementById('btn-hdr-action').onclick=()=>{if(S.phase===0) showNewKarute();};
+document.getElementById('btn-back-klist').onclick=async()=>await showKList();
+document.getElementById('btn-back-klist2').onclick=async()=>await showKList();
+document.getElementById('btn-back-kdetail').onclick=()=>{renderKDetail();s0Show('kdetail');};
+document.getElementById('btn-edit-karute').onclick=()=>{if(S.activeKarute) showEditKarute(S.activeKarute);};
+document.getElementById('btn-delete-karute').onclick=()=>{
+  if(!S.activeKarute) return;
+  showConf(`「${S.activeKarute.name}」を削除`,`このカルテと全ての施術録を削除します。\nこの操作は元に戻せません。`,async()=>{
+    await deleteKarute(S.activeKarute.id);S.activeKarute=null;toast('カルテを削除しました');await showKList();
+  });
+};
+document.getElementById('btn-delete-session').onclick=()=>{
+  if(!S.viewingSession) return;
+  showConf('この施術録を削除','この施術録を削除します。元に戻せません。',async()=>{
+    await deleteSession(S.viewingSession);S.activeSessions=await loadSessions(S.activeKarute.id);S.viewingSession=null;toast('施術録を削除しました');renderKDetail();s0Show('kdetail');
+  });
+};
+
+// Form inputs
+document.getElementById('pt-name').oninput=e=>S.patient.name=e.target.value;
+document.getElementById('pt-age').oninput=e=>S.patient.age=e.target.value;
+document.getElementById('pt-sex').onchange=e=>S.patient.sex=e.target.value;
+document.getElementById('pt-preg').onchange=e=>S.patient.preg=e.target.value==='1';
+document.getElementById('pt-note').oninput=e=>S.patient.note=e.target.value;
+const vbI=document.getElementById('vas-b');
+vbI.oninput=e=>{S.patient.vasBefore=+e.target.value;document.getElementById('vas-bv').textContent=e.target.value;};
+document.getElementById('cc-chips').addEventListener('click',e=>{
+  const c=e.target.closest('.chip');if(!c) return;c.classList.toggle('on');
+  const v=c.dataset.v,i=S.patient.cc.indexOf(v);if(i>=0) S.patient.cc.splice(i,1);else S.patient.cc.push(v);
+});
+
+// Backup: export / import
+document.getElementById('btn-export').onclick=async()=>{
+  const keys=await dbList('');
+  if(!keys.length){toast('エクスポートするデータがありません');return;}
+  const data={app:'ShoNavi',version:1,exportedAt:new Date().toISOString(),entries:{}};
+  for(const k of keys){data.entries[k]=await dbGet(k);}
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=`shonavi_backup_${fmtDate(Date.now()).replace(/\//g,'-')}.json`;
+  document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(a.href);
+  toast(`✓ ${keys.length}件のデータをエクスポートしました`);
+};
+document.getElementById('btn-import').onclick=()=>document.getElementById('import-file').click();
+document.getElementById('import-file').onchange=async e=>{
+  const f=e.target.files[0];if(!f) return;
+  try{
+    const data=JSON.parse(await f.text());
+    if(data.app!=='ShoNavi'||!data.entries||typeof data.entries!=='object') throw new Error('invalid');
+    const n=Object.keys(data.entries).length;
+    showConf('データをインポート',`${n}件のデータを読み込みます。\n同じIDの既存データは上書きされます。`,async()=>{
+      let ok=0;for(const [k,v] of Object.entries(data.entries)){if(await dbSet(k,v)) ok++;}
+      toast(`✓ ${ok}件をインポートしました`);await showKList();
+    });
+  }catch(err){toast('⚠ バックアップファイルを読み込めませんでした');}
+  e.target.value='';
+};
+
+// Search
+const si=document.getElementById('search-input');const scl=document.getElementById('search-clear');
+si.addEventListener('input',e=>{const q=e.target.value.trim();scl.style.display=q?'flex':'none';const filtered=q?S.karutes.filter(k=>k.name.includes(q)):S.karutes;renderKList(filtered,q);});
+scl.onclick=()=>{si.value='';scl.style.display='none';renderKList(S.karutes,'');};
+
+/* ══════════════════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════════════════ */
+(async()=>{
+  await showKList();
+  s0Show('klist');
+})();
+</script>
+</body>
+</html>
